@@ -1,0 +1,251 @@
+// Miro landing motion: entrance reveals, scroll-linked marquees, text fill, counters, the particle helix,
+// the floating card, the step line, the media card, the roadmap wheel and the giant letters.
+window.__miro = true;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const vh = () => innerHeight;
+/** 0 when the element's top reaches the bottom of the screen, 1 when its bottom leaves the top */
+const progress = (el) => { const r = el.getBoundingClientRect(); return clamp((vh() - r.top) / (vh() + r.height)); };
+
+/* ---------------- header and menu */
+const hdr = $('[data-hdr]');
+const btn = $('[data-menu-btn]'), menu = $('[data-menu]');
+btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', String(open)); menu.hidden = !open; });
+menu.addEventListener('click', (e) => { if (e.target.closest('a')) { btn.setAttribute('aria-expanded', 'false'); menu.hidden = true; } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { btn.click(); btn.focus(); } });
+
+/* ---------------- entrances: the hero on load (staggered), the rest as they enter */
+$$('.hero [data-rise]').forEach((el, i) => setTimeout(() => el.classList.add('is-in'), reduce ? 0 : 150 + i * 120));
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) {
+    const sibs = [...e.target.parentElement.children].filter((c) => c.matches('[data-rise],[data-reveal]'));
+    const i = Math.max(0, sibs.indexOf(e.target));
+    setTimeout(() => e.target.classList.add('is-in'), reduce ? 0 : i * 110);
+    io.unobserve(e.target);
+  }
+}, { rootMargin: '0px 0px -12% 0px' });
+$$('[data-rise],[data-reveal]').forEach((el) => { if (!el.closest('.hero')) io.observe(el); });
+
+/* ---------------- counters */
+const countIO = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) {
+    const el = e.target, to = Number(el.dataset.count), t0 = performance.now(), dur = reduce ? 0 : 1600;
+    const step = (t) => { const k = dur ? clamp((t - t0) / dur) : 1; el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); countIO.unobserve(el);
+  }
+}, { threshold: .6 });
+$$('[data-count]').forEach((el) => countIO.observe(el));
+
+/* ---------------- orbit rings */
+const orbit = $('[data-orbit]');
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { orbit.classList.add('is-in'); o.disconnect(); } }, { threshold: .3 }).observe(orbit);
+
+/* ---------------- text fill: words go from grey to ink with the scroll */
+const fill = $('[data-fill]');
+const words = fill.textContent.trim().split(/\s+/);
+fill.setAttribute('aria-label', fill.textContent.trim());
+fill.innerHTML = words.map((w) => `<span class="w" aria-hidden="true">${w}</span>`).join(' ');
+const fillWords = $$('.w', fill);
+
+/* ---------------- giant letters */
+const giant = $('[data-giant] span');
+const chars = [...giant.textContent];
+giant.innerHTML = chars.map((c) => (c === ' ' ? '&nbsp;' : `<span class="ch">${c}</span>`)).join('');
+const giantChars = $$('.ch', giant);
+
+/* ---------------- marquees: a slow drift plus the scroll's speed */
+const marquees = $$('[data-marquee]').map((m) => {
+  const track = $('.marquee__track', m);
+  track.innerHTML += track.innerHTML; // two copies, so the loop is seamless
+  return { m, track, dir: Number(m.dataset.speed || 1), x: Math.random() * -400 };
+});
+
+/* ---------------- floating card */
+const floatStrip = $('[data-float]'), floatCard = $('[data-float-card]');
+
+/* ---------------- step line: advances on its own, pauses on hover, arrows and clicks pick */
+const steps = $('[data-steps]'), stepItems = $$('li', steps);
+let stepI = 0, stepTimer;
+const setStep = (i) => {
+  stepI = (i + stepItems.length) % stepItems.length;
+  stepItems.forEach((li, k) => li.classList.toggle('is-on', k === stepI));
+  steps.style.setProperty('--prog', `${(stepI / (stepItems.length - 1)) * 100}%`);
+};
+const runSteps = () => { clearInterval(stepTimer); if (!reduce) stepTimer = setInterval(() => setStep(stepI + 1), 2800); };
+stepItems.forEach((li, k) => li.querySelector('button').addEventListener('click', () => { setStep(k); runSteps(); }));
+$('[data-step-prev]').addEventListener('click', () => { setStep(stepI - 1); runSteps(); });
+$('[data-step-next]').addEventListener('click', () => { setStep(stepI + 1); runSteps(); });
+steps.addEventListener('mouseenter', () => clearInterval(stepTimer));
+steps.addEventListener('mouseleave', runSteps);
+setStep(0); runSteps();
+
+/* ---------------- model cards: arrows scroll the row */
+const row = $('[data-models]');
+const page = (d) => row.scrollBy({ left: d * (row.firstElementChild.getBoundingClientRect().width + 18), behavior: reduce ? 'auto' : 'smooth' });
+$('[data-models-prev]').addEventListener('click', () => page(-1));
+$('[data-models-next]').addEventListener('click', () => page(1));
+
+/* ---------------- roadmap wheel: the scroll turns it, a click picks a year */
+const history = $('[data-history]'), wheel = $$('[data-wheel] li'), wheelText = $('[data-wheel-text]'), fig = $('.history__fig');
+let wheelI = -1, wheelPinned = false;
+const setWheel = (i) => {
+  if (i === wheelI) return; wheelI = i;
+  wheel.forEach((li, k) => {
+    const d = k - i;
+    li.classList.toggle('is-on', d === 0); li.classList.toggle('is-near', Math.abs(d) === 1);
+    li.style.setProperty('--rx', `${clamp(d * -22, -60, 60)}deg`);
+  });
+  fig.classList.add('is-swap');
+  setTimeout(() => { wheelText.textContent = wheel[i].dataset.text; fig.classList.remove('is-swap'); }, reduce ? 0 : 260);
+};
+wheel.forEach((li, k) => li.addEventListener('click', () => { wheelPinned = true; setWheel(k); }));
+setWheel(3);
+
+/* ---------------- live answer time */
+const live = $('[data-live]');
+if (!reduce) setInterval(() => { live.textContent = (1.2 + Math.random() * 0.4).toFixed(1); }, 1800);
+
+/* ---------------- canvases */
+function fit(cv) {
+  const dpr = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w, h, dpr, ctx: cv.getContext('2d') };
+}
+const visible = new WeakMap();
+const visIO = new IntersectionObserver((es) => es.forEach((e) => visible.set(e.target, e.isIntersecting)));
+
+// a particle double helix: two strands, rungs between them, and dust that drifts off the middle
+function makeHelix(cv, opts) {
+  const N = opts.n, seeds = [];
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < N; i++) seeds.push({ t: i / N, ox: rnd() - .5, oy: rnd() - .5, sz: .5 + rnd() * 1.7, k: rnd() });
+  const dust = Array.from({ length: opts.dust }, () => ({ t: rnd(), a: rnd() * 6.28, d: rnd(), sz: .4 + rnd() * 1.3, sp: .2 + rnd() * .8 }));
+  visIO.observe(cv);
+  return (time, scroll) => {
+    if (visible.get(cv) === false) return;
+    const { w, h, dpr, ctx } = fit(cv);
+    ctx.clearRect(0, 0, w, h);
+    const narrow = w / dpr < 700;
+    const ax = w * (narrow ? opts.axNarrow : opts.ax), R = Math.min(w * (narrow ? .2 : .1), 150 * dpr) * opts.scale;
+    const turns = opts.turns, spin = time * .00035 + scroll * .0025;
+    const top = -h * .08, bot = h * 1.08, tilt = opts.tilt * w;
+    const point = (t, phase) => {
+      const a = t * Math.PI * 2 * turns + spin + phase;
+      const y = lerp(top, bot, t), x = ax + (t - .5) * tilt + Math.sin(t * 2.6 + .6) * w * .025 + Math.cos(a) * R;
+      return { x, y, z: Math.sin(a) };
+    };
+    const dot = (x, y, z, sz, t, alpha) => {
+      const hue = lerp(275, 222, t), light = lerp(58, 78, (z + 1) / 2);
+      ctx.fillStyle = `hsla(${hue} 80% ${light}% / ${alpha * lerp(.25, .95, (z + 1) / 2)})`;
+      const r = sz * dpr * lerp(.7, 1.25, (z + 1) / 2);
+      ctx.fillRect(x - r / 2, y - r / 2, r, r);
+    };
+    for (const p of seeds) {
+      const strand = p.k < .5 ? 0 : Math.PI, q = point(p.t, strand);
+      // the middle of the helix frays into dust, as in a scan
+      const fray = Math.exp(-Math.pow((p.t - .48) / .12, 2)) * 26 * dpr;
+      dot(q.x + p.ox * (6 * dpr + fray), q.y + p.oy * (6 * dpr + fray), q.z, p.sz, p.t, 1);
+    }
+    for (let t = 0; t < 1; t += 1 / (turns * 10)) {
+      const a = point(t, 0), b = point(t, Math.PI);
+      for (let k = 1; k < 9; k++) { const u = k / 9; dot(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u), 1.1, t, .7); }
+    }
+    for (const d of dust) {
+      const q = point(d.t, d.a), drift = ((time * .00004 * d.sp + d.d) % 1) * 90 * dpr;
+      dot(q.x + Math.cos(d.a) * drift, q.y - drift * .6, q.z, d.sz, d.t, 1 - drift / (90 * dpr));
+    }
+  };
+}
+
+// a machine's lens: segmented metal rings turning at different speeds
+function makeGpu(cv) {
+  visIO.observe(cv);
+  return (time) => {
+    if (visible.get(cv) === false) return;
+    const { w, h, dpr, ctx } = fit(cv);
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * (w / dpr < 700 ? .62 : .66), cy = h * .46, base = Math.min(w, h) * .55;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, base * .9);
+    glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(.18, 'rgba(235,240,255,.6)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+    for (let k = 0; k < 7; k++) {
+      const r = base * (.22 + k * .13), segs = 3 + (k % 4), dir = k % 2 ? 1 : -1, rot = time * .00012 * (1 + k * .35) * dir;
+      ctx.lineWidth = (k % 3 === 0 ? 14 : 5) * dpr;
+      for (let s = 0; s < segs; s++) {
+        const a0 = rot + (s / segs) * Math.PI * 2, a1 = a0 + (Math.PI * 2 / segs) * .72;
+        const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        g.addColorStop(0, `rgba(255,255,255,${.85 - k * .06})`); g.addColorStop(1, `rgba(120,135,160,${.5 - k * .04})`);
+        ctx.strokeStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = 'rgba(142,124,246,.85)';
+    ctx.beginPath(); ctx.arc(cx, cy, 6 * dpr + Math.sin(time * .004) * 2 * dpr, 0, Math.PI * 2); ctx.fill();
+  };
+}
+
+// a pulse line, like a heart-rate trace, scrolling left
+function makeWave(cv) {
+  visIO.observe(cv);
+  const beat = (u) => { const p = u % 1; return p < .06 ? Math.sin(p / .06 * Math.PI) * .25 : p < .1 ? -Math.sin((p - .06) / .04 * Math.PI) * .35 : p < .16 ? Math.sin((p - .1) / .06 * Math.PI) * 1 : p < .22 ? -Math.sin((p - .16) / .06 * Math.PI) * .45 : Math.sin(p * 18) * .03; };
+  return (time) => {
+    if (visible.get(cv) === false) return;
+    const { w, h, dpr, ctx } = fit(cv);
+    ctx.clearRect(0, 0, w, h);
+    const g = ctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(20,20,20,0)'); g.addColorStop(.25, 'rgba(20,20,20,.55)'); g.addColorStop(1, 'rgba(20,20,20,.9)');
+    ctx.strokeStyle = g; ctx.lineWidth = 1.4 * dpr; ctx.beginPath();
+    for (let x = 0; x <= w; x += 2 * dpr) { const u = x / w * 2.2 + time * .0006; const y = h * .55 - beat(u) * h * .42; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+  };
+}
+
+const draws = [
+  makeHelix($('[data-helix]'), { n: 1500, dust: 260, ax: .64, axNarrow: .78, scale: 1, turns: 2.3, tilt: .1 }),
+  makeHelix($('[data-mini-helix]'), { n: 700, dust: 90, ax: .7, axNarrow: .7, scale: .9, turns: 1.6, tilt: .25 }),
+  makeGpu($('[data-gpu]')),
+  makeWave($('[data-wave]')),
+];
+
+/* ---------------- one frame loop for everything that follows the scroll */
+let lastY = scrollY, vel = 0;
+function frame(time) {
+  const y = scrollY; vel = lerp(vel, y - lastY, .12); lastY = y;
+  hdr.classList.toggle('is-scrolled', y > 8);
+
+  for (const q of marquees) {
+    q.x -= q.dir * (reduce ? 0 : .5 + Math.abs(vel) * .35);
+    const half = q.track.scrollWidth / 2;
+    if (q.x <= -half) q.x += half; if (q.x > 0) q.x -= half;
+    q.track.style.transform = `translate3d(${q.x}px,0,0)`;
+  }
+
+  const fp = clamp((vh() * .85 - fill.getBoundingClientRect().top) / (vh() * .6));
+  const on = Math.round(fp * fillWords.length);
+  fillWords.forEach((w, i) => w.classList.toggle('is-on', reduce || i < on));
+
+  const fsp = progress(floatStrip);
+  floatCard.style.setProperty('--rot', `${lerp(-10, 8, fsp).toFixed(2)}deg`);
+  floatCard.style.setProperty('--ty', `${lerp(40, -40, fsp).toFixed(1)}px`);
+
+  const media = $('[data-media]'), mp = progress(media);
+  media.style.setProperty('--clip', `${(clamp(1 - mp * 2.2) * 7).toFixed(2)}%`);
+
+  if (!wheelPinned) {
+    const r = history.getBoundingClientRect();
+    const hp = clamp((vh() * .7 - r.top) / (r.height * .9));
+    setWheel(Math.min(wheel.length - 1, Math.floor(hp * wheel.length)));
+  }
+
+  const gr = giant.getBoundingClientRect();
+  const gp = clamp((vh() - gr.top) / (vh() * .65));
+  const lit = Math.round(gp * giantChars.length);
+  giantChars.forEach((c, i) => { c.classList.toggle('is-on', reduce || i < lit); c.style.setProperty('--y', reduce ? '0' : `${(i < lit ? 0 : 18)}px`); });
+
+  for (const d of draws) d(reduce ? 0 : time, reduce ? 0 : y);
+  if (!reduce) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (reduce) { addEventListener('scroll', () => requestAnimationFrame(frame), { passive: true }); addEventListener('resize', () => requestAnimationFrame(frame)); }

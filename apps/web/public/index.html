@@ -1,527 +1,215 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="sharp" data-ground="sand" data-buttons="tonal" data-motion>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Miro: anonymous AI chat for anyone, run on volunteer GPUs</title>
+<title>Miro: anonymous AI chat on volunteer GPUs</title>
 <meta name="description" content="Ask a question, write code or make an image without an account. Volunteer machines run open models and keep nothing you type.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Miro: anonymous AI chat on volunteer GPUs">
 <meta property="og:description" content="Chat, code, images and video from open models, with 5 free credits a day and no account.">
 <meta property="og:image" content="/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/logo.png">
-<meta name="theme-color" content="#ffffff">
-<!-- <link rel="canonical" href="https://[the client's domain]/"> : no domain yet -->
-<meta name="site-kind" content="software">
-<meta name="page-type" content="software">
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="/assets/system.css">
-<link rel="stylesheet" href="/assets/ui/cards.css">
-<link rel="stylesheet" href="/assets/motion/motion.css">
-<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="/assets/layout/layout.css">
-<link rel="stylesheet" href="/assets/icons/icon.css">
-<style>
-:root {
-  --p-bg: #ffffff; --p-surface: #f3f3f3; --p-ink: #232323; --p-muted: #686868;
-  --p-accent: #a1ffcb; --p-accent-ink: #232323; --p-action: #232323; --p-action-ink: #ffffff;
-  --p-inv-bg: #232323; --p-inv-surface: #303030; --p-inv-ink: #ffffff; --p-inv-muted: #a4a4a4;
-  --p-inv-accent: #a1ffcb; --p-inv-accent-ink: #232323; --p-inv-action: #a1ffcb; --p-inv-action-ink: #232323;
-  --font-display: "Instrument Sans", system-ui, sans-serif;
-  --font-text: "Instrument Sans", system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.028em;
-  --display-tracking-xl: -0.036em;
-  --display-stretch: 96%;
-  --ly-scale: 1.04;
-}
-</style>
-<link rel="stylesheet" href="/assets/ui/base.css">
-<link rel="stylesheet" href="/assets/ui/window/fragment.css">
-<link rel="stylesheet" href="/assets/ui/chat/fragment.css">
-<link rel="stylesheet" href="/assets/ui/notify/fragment.css">
-<link rel="stylesheet" href="/assets/ui/checklist/fragment.css">
-<link rel="stylesheet" href="/assets/ui/terminal-run/fragment.css">
-<link rel="stylesheet" href="/assets/diagrams/diagram.css">
-<script src="/assets/boot.js"></script>
-<script src="/assets/backgrounds/backgrounds.js"></script>
-<link rel="modulepreload" href="/assets/moments/moments.js">
-<link rel="modulepreload" href="/assets/moments/lib.js">
-<link rel="modulepreload" href="/assets/moments/letters-assemble/moment.js">
-<!-- page CSS: only inside visuals, plus one --p-h per card group -->
-<style>
-/* hero window: the frame's painted ground when WebGL is not there */
-.hero__window { background:
-  radial-gradient(120% 60% at 70% 118%, #4f7a5c 0 40%, transparent 41%),
-  radial-gradient(90% 50% at 10% 108%, #3f6b52 0 42%, transparent 43%),
-  radial-gradient(80% 40% at 60% 92%, #9fc4b4 0 40%, transparent 41%),
-  linear-gradient(#5f93cc, #a9c7e4 70%, #c8ddd6); }
-.d-win { border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text); text-align: left; }
-.d-win--dark { background: #17191c; color: #eceef0; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 30px 70px -30px rgb(0 0 0 / .8); }
-.d-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(255 255 255 / .07); font-size: 13px; color: #9aa0a6; }
-.d-win__bar b { color: #eceef0; font-weight: 500; } .d-win__bar .sp { flex: 1; }
-.d-win__dots { display: flex; gap: 6px; } .d-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #3a3e43; }
-.d-win__body { display: grid; grid-template-columns: 250px 1fr; min-height: 420px; }
-.models { border-right: 1px solid rgb(255 255 255 / .07); padding: 14px 10px; display: grid; align-content: start; gap: 2px; }
-.models .q { height: 34px; margin-bottom: 6px; border-radius: 6px; background: rgb(255 255 255 / .06); display: flex; align-items: center; padding: 0 10px; color: #8d9399; font-size: 13px; }
-.models .t { display: grid; grid-template-columns: 30px 1fr auto; gap: 1px 10px; padding: 9px 8px; border-radius: 6px; font-size: 13px; }
-.models .t.is-on { background: rgb(255 255 255 / .07); }
-.models .t i { grid-row: 1 / span 2; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; font: 500 13px/1 var(--font-mono); font-style: normal; color: #17191c; }
-.models .t b { font-weight: 500; color: #eceef0; } .models .t time { color: #8d9399; font-size: 13px; }
-.models .t span { grid-column: 2 / -1; color: #8d9399; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.convo { display: grid; min-width: 0; align-content: start; }
-.d-chat { display: grid; gap: 8px; align-content: start; padding: 14px 18px; font-size: 14px; }
-.d-msg { max-width: 78%; padding: 10px 14px; border-radius: 12px; line-height: 1.45; }
-.d-msg--me { justify-self: end; background: #f2f2f0; color: #121314; border-bottom-right-radius: 4px; }
-.d-msg--bot { max-width: 86%; background: #22262b; color: #e9ecee; border-bottom-left-radius: 4px; }
-.d-msg--bot code { font: 400 13px/1.5 var(--font-mono); color: #a1ffcb; white-space: pre-wrap; }
-.d-msg small { display: inline; margin-left: 8px; font-size: 13px; opacity: .6; white-space: nowrap; }
-.d-tool { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9aa0a6; }
-.d-tool::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a1ffcb; }
-.acts { display: flex; gap: 8px; } .acts span { height: 30px; padding: 0 12px; border-radius: 6px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 500; background: #a1ffcb; color: #232323; }
-.acts span + span { background: rgb(255 255 255 / .08); color: #e9ecee; }
-@media (max-width: 639px) { .d-win__body { grid-template-columns: 1fr; } .models { display: none; } .d-win__bar .sp ~ span { display: none; } }
-
-/* app-frame (sections-library.md, app-frame) */
-.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-@media (max-width: 1023px) {
-  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .app > .app__pane--list { max-height: 252px; }
-  .app > .app__pane--list::after { display: none; }
-  .app .ui-win__side { display: none; }
-  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-}
-@media (max-width: 639px) {
-  .app.ui { grid-template-rows: minmax(0, 1fr); }
-  .app > .app__pane--list { display: none; }
-  .app > .app__pane + .app__pane { border-top: 0; }
-}
-
-/* feature tiles */
-#privacy .panel { --p-h: 300px; }
-@media (max-width: 639px) { #privacy .panel { --p-h: 210px; } #privacy .group .grid > .card:nth-child(2) { display: none; } }
-@media (min-width: 1024px) { #pricing .wrap > .grid { flex: 1 1 auto; } }
-/* the lanes diagram needs about 330px for its bottom row's labels */
-#privacy .panel:has(> .dg) { --p-h: 340px; }
-/* the compact diagram sets 11.5px labels on a 14px line; give the glyphs their line and a solid chip on the dotted ground */
-#privacy .dg[data-tier="c"] .dg-cap { line-height: 17px; }
-#privacy .dg .dg-node--tile .dg-cap__l { background: var(--p-bg); box-shadow: 0 0 0 3px var(--p-bg); border-radius: 2px; }
-/* the ledger row: what the job log keeps */
-.ledger { margin-top: var(--s-6); display: flex; flex-wrap: wrap; gap: 8px; font: 400 14px/1 var(--font-mono); }
-.ledger span { padding: 10px 12px; border-radius: 4px; background: var(--p-surface); color: var(--p-ink); }
-.ledger span:first-child { background: var(--p-ink); color: var(--p-accent); }
-@media (max-width: 639px) {
-  #statement .mo-la__type { font-size: 76px; line-height: 1; }
-  .ledger { margin-top: 64px; font-size: 15px; } .ledger span { padding: 12px 14px; }
-  #faq > .wrap { justify-content: flex-start; }
-  #faq .wrap > .grid { flex: 1 1 auto; align-content: space-between; }
-  #faq .faq__dg { --p-h: 560px; }
-}
-#privacy .dg[data-tier="c"] .dg-node--tile { width: 44px; height: 44px; }
-#workers .panel { --p-h: 680px; }
-.nav__logo { display: inline-flex; align-items: center; gap: 10px; }
-.brand-mark { width: 30px; height: 30px; flex: none; }
-.ground-inverse .brand-mark { box-shadow: 0 0 0 1.5px #ffffff; border-radius: 50%; }
-#workers .grid { align-items: start; }
-#workers .grid > * { align-self: start; margin-top: 0; }
-#workers .card > .panel:first-child { margin-top: 0; }
-/* the dealt tonal secondary takes the palette's mint, the same fill as the close's button on the dark footer */
-html[data-buttons] .btn.btn--secondary { --btn-bg: var(--p-accent); background: var(--p-accent); color: var(--p-accent-ink); }
-.card--plan .price { font: 500 44px/1 var(--font-display); letter-spacing: -0.03em; color: var(--ink); }
-.card--plan .price .muted { font-size: 16px; letter-spacing: 0; }
-.card--plan { transition: translate .25s cubic-bezier(.22,1,.36,1), box-shadow .25s; }
-@media (hover: hover) { .card--plan:hover { translate: 0 -2px; box-shadow: 0 10px 30px -18px rgb(0 0 0 / .25); } }
-@media (prefers-reduced-motion: reduce) { .card--plan, .card--plan:hover { transition: none; translate: none; } }
-.faq__dg { --p-h: 480px; margin-top: var(--s-5); }
-.plan__ico { width: 20px; height: 20px; vertical-align: -3px; margin-right: 6px; }
-@media (max-width: 639px) { #pricing > .wrap { justify-content: center; } }
-@media (max-width: 1023px) { .d-win__body { grid-template-columns: 1fr; } .models { display: none; } }
-@media (min-width: 640px) and (max-width: 1023px) {
-  :is(#pricing, #workers, #faq) > .wrap { justify-content: center; }
-  #privacy .panel { --p-h: 520px; }
-  .faq__dg { --p-h: 150px; }
-  #workers .panel { --p-h: 560px; }
-}
-.hero--centred .hero__lead, #statement .mo-la__sub { color: var(--ink); }
-.d-win .loop-pause:focus-visible { outline: 2px solid #a1ffcb; outline-offset: 2px; }
-@media (max-width: 639px) { .d-tool, .acts { display: none; } .pill .muted { display: none; } }
-@media (min-width: 640px) and (max-width: 1023px) {
-  #pricing .grid > .card--plan { grid-column: span 6; }
-}
-@media (max-width: 639px) { #workers .panel { --p-h: 320px; } }
-</style>
+<link rel="stylesheet" href="/assets/miro/site.css">
+<script src="/assets/miro/boot.js"></script>
+<script type="module" src="/assets/miro/site.js"></script>
 </head>
 <body>
-<!-- type: software
-     deal: hero centred, nav nav-centre, close close-type, footer footer-dark, rhythm space, buttons tonal, mark wordmark,
-           ground sand, palette white-mint-tiles (a white ledger page with one mint signal, the colour of a paid, settled entry,
-           fits a product that is paid for per answer in a stablecoin), type instrument, radius sharp (fintech and developer tool)
-     effect: painterly-landscape in the hero window
-     moments: letters-assemble in #statement -->
+<a class="skip" href="#top">Skip to content</a>
 
-<header class="nav nav--centre">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">Skip to content</a>
-    <a class="nav__logo" href="#top"><img class="brand-mark" src="/logo.png" alt="" width="30" height="30">Miro</a>
-    <nav class="nav__links" aria-label="Main">
-      <div class="nav__item">
-        <a class="nav__link" href="#chat">Chat <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <div class="menu-col span-3">
-              <p class="t-label">Text</p>
-              <a href="/app/chat">Chat<span>Questions and long answers</span></a>
-              <a href="/app/code">Code<span>Answers in fenced code blocks</span></a>
-            </div>
-            <div class="menu-col span-3">
-              <p class="t-label">Media</p>
-              <a href="/app/image">Image<span>One picture for 10 credits</span></a>
-              <a href="/app/video">Video<span>Clips of 5 to 10 seconds</span></a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="nav__item"><a class="nav__link" href="#privacy">Privacy</a></div>
-      <div class="nav__item"><a class="nav__link" href="#pricing">Pricing</a></div>
-      <div class="nav__item"><a class="nav__link" href="#workers">Workers</a></div>
-      <div class="nav__item"><a class="nav__link" href="/docs">Docs</a></div>
-    </nav>
-    <div class="nav__actions">
-      <a class="btn btn--primary" href="/app/chat">Open the chat</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
+<header class="hdr" data-hdr>
+  <a class="hdr__brand" href="#top" aria-label="Miro, back to top"><img src="/logo.png" alt="" width="28" height="28"><span>MIRO</span></a>
+  <button class="hdr__menu" type="button" aria-expanded="false" aria-controls="menu" data-menu-btn>
+    <span class="hdr__lines" aria-hidden="true"><i></i><i></i></span><span>Menu</span>
+  </button>
+  <div class="hdr__right">
+    <a class="hdr__icon" href="/docs" aria-label="Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg></a>
+    <a class="hdr__circle" href="/app/chat" aria-label="Open the chat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 10h8M10.5 6.5 14 10l-3.5 3.5"/></svg></a>
   </div>
+  <nav class="menu" id="menu" aria-label="Main" data-menu hidden>
+    <a href="#mission">Mission</a><a href="#how">How it works</a><a href="#models">Models</a><a href="#history">Roadmap</a><a href="/docs">Docs</a><a href="/app/chat">Open the chat</a>
+  </nav>
 </header>
 
 <main id="top">
-  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text">
-      <div class="hero__c">
-        <a class="pill" href="#pricing"><span>5 free credits a day</span><span class="muted">No account needed</span></a>
-        <h1 id="hero-h" aria-label="Anonymous AI chat on volunteer GPUs">Anonymous AI chat on volunteer GPUs</h1>
-        <p class="hero__lead">Ask a question, write code or make an image. One volunteer machine runs the open model, streams the answer back and keeps nothing you typed.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="/app/chat">Open the chat</a><a class="btn btn--secondary" href="#workers">Run a worker</a></div>
-      </div>
-      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="7" role="img" aria-label="Miro answering a SQL question with llama3.2 on one volunteer worker">
-        <div class="ly-piece d-win d-win--dark" aria-hidden="true">
-          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span><b>Chat</b> · llama3.2:3b</span><span class="sp"></span><span>4 free credits left</span></div>
-          <div class="d-win__body">
-            <div class="models">
-              <div class="q">Models online</div>
-              <div class="t is-on"><i style="background:#a1ffcb">3b</i><b>llama3.2:3b</b><time>1 cr</time><span>12 workers · chat</span></div>
-              <div class="t"><i style="background:#f3c98b">14b</i><b>qwen2.5:14b</b><time>2 cr</time><span>5 workers · chat, code</span></div>
-              <div class="t"><i style="background:#a9c4f0">70b</i><b>llama3.1:70b</b><time>3 cr</time><span>2 workers · long answers</span></div>
-            </div>
-            <div class="convo">
-              <div class="d-chat" data-ly-steps="900">
-                <div class="d-msg d-msg--me">Monthly revenue from an orders table, in Postgres?</div>
-                <div class="d-tool" data-step>Running on one worker · not stored</div>
-                <div class="d-msg d-msg--bot" data-step><code>select date_trunc('month', created_at) as month, sum(total) from orders group by 1 order by 1;</code><small>1 credit · 1.4 s</small></div>
-                <div class="acts" data-step><span>Copy</span><span>Wipe</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div></div>
+  <!-- 1. hero: label, two-weight headline, outline pill, particle helix -->
+  <section class="hero" data-hero>
+    <canvas class="hero__helix" data-helix aria-hidden="true"></canvas>
+    <div class="hero__copy">
+      <p class="eyebrow" data-rise>PURPOSE OF MIRO</p>
+      <h1 class="hero__title" data-rise><span>Private AI answers</span><span class="thin">from volunteer GPUs</span></h1>
+      <p class="hero__lead" data-rise>Nothing you type is kept. Ask a question, write code or make an image; one volunteer machine answers.</p>
+      <a class="pill pill--line" href="/app/chat" data-rise>OPEN THE CHAT</a>
+    </div>
+    <a class="hero__scroll" href="#intro" data-rise><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5"/></svg>Scroll for more</a>
   </section>
 
-  <section class="section" id="chat" aria-labelledby="chat-h">
-    <div class="wrap">
-      <div class="grid">
-        <h2 id="chat-h" class="span-5">One AI chat, one volunteer worker</h2>
-        <p class="span-6 start-7">The coordinator hands your prompt to an idle worker that runs the model you picked. The answer streams back word by word, and closing the tab stops the job. <a class="link" href="/docs">Read the docs</a></p>
+  <!-- 2. numbered news card -->
+  <section class="intro" id="intro">
+    <article class="newscard" data-reveal>
+      <span class="newscard__n">01</span>
+      <div class="newscard__head"><time datetime="2026-12-04">2026-12-04</time><h2>First anonymous AI network on Robinhood Chain</h2></div>
+      <p>Miro is a private inference network: a coordinator hands each prompt to one volunteer worker running an open model, streams the answer back and keeps only the model, time and cost. Credits are paid in USDG and split on-chain, 70% to workers and 30% to buy-back and burn.</p>
+    </article>
+  </section>
+
+  <!-- 3. marquee -->
+  <div class="marquee" data-marquee aria-hidden="true">
+    <div class="marquee__track"><span>ANONYMOUS CHAT <i>⊕</i></span><span>/</span><span>VOLUNTEER GPUS <i>⊕</i></span><span>/</span><span>NOTHING STORED <i>⊕</i></span><span>/</span></div>
+  </div>
+
+  <!-- 4. mission: text fills as you scroll, counters, orbit diagram -->
+  <section class="mission" id="mission">
+    <div class="mission__left">
+      <p class="fill" data-fill>Our mission is to give everyone private access to AI, answering every prompt on one volunteer machine and keeping nothing you typed.</p>
+      <dl class="stats">
+        <div data-reveal><dt><span data-count="5">0</span></dt><dd>Free credits a day</dd></div>
+        <div data-reveal><dt><span data-count="70">0</span>%</dt><dd>Of every payment to workers</dd></div>
+        <div data-reveal><dt><span data-count="0">0</span></dt><dd>Prompts stored on our side</dd></div>
+        <div data-reveal><dt><span data-count="12">0</span></dt><dd>Confirmations before credits land</dd></div>
+      </dl>
+    </div>
+    <div class="orbit" data-orbit>
+      <p class="orbit__title">Miro's private pipeline</p>
+      <div class="orbit__rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <ul class="orbit__dots">
+        <li style="--x:74%;--y:26%">Prompt sent</li>
+        <li style="--x:44%;--y:40%">Coordinator</li>
+        <li style="--x:62%;--y:50%">Worker runs model</li>
+        <li style="--x:8%;--y:70%">Canary checks</li>
+        <li style="--x:40%;--y:80%">Ledger row</li>
+        <li style="--x:80%;--y:66%">Payout claim</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. features list with workers card -->
+  <section class="features">
+    <div class="workers-card" data-reveal>
+      <canvas class="workers-card__bg" data-mini-helix aria-hidden="true"></canvas>
+      <div class="workers-card__box">
+        <div class="avatars" aria-hidden="true"><span style="--h:262">7A</span><span style="--h:200">91</span><span style="--h:320">2B</span></div>
+        <p>Meet the volunteer workers</p>
+        <a class="pill pill--white" href="#workers">Run a worker</a>
       </div>
-      <div class="ui app fill" role="img" aria-label="The worker list beside a chat answered by one of the workers" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-ui-still data-open="Idle" data-work="Running" data-done="Done">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Workers <i>/</i> <b>Online</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Model</span><span class="ui-kbd">/</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Online<em>19</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Queue<em>3</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Checked</span>
-                <span class="ui-win__label">Models</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>llama3.2</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>qwen2.5</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>sdxl</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Worker</span><span>Model</span><span>Status</span><span>Up</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">7A</span><span class="ui-win__who">0x7a3f…c210</span><span class="ui-win__sub">llama3.2:3b · RTX 4070</span><span class="ui-win__st is-you" data-st>Running</span><span class="ui-win__age">6h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">91</span><span class="ui-win__who">0x91c2…08de</span><span class="ui-win__sub">qwen2.5:14b · RTX 3090</span><span class="ui-win__st" data-st>Idle</span><span class="ui-win__age">2h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">2B</span><span class="ui-win__who">0x2be8…77a1</span><span class="ui-win__sub">llama3.2:3b · M2 Pro</span><span class="ui-win__st" data-st>Idle</span><span class="ui-win__age">41m</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">E0</span><span class="ui-win__who">0xe014…5b9c</span><span class="ui-win__sub">sdxl · RTX 4090</span><span class="ui-win__st" data-st>Idle</span><span class="ui-win__age">9h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">C4</span><span class="ui-win__who">0xc4d1…e3f0</span><span class="ui-win__sub">llama3.1:70b · 2× A6000</span><span class="ui-win__st is-done" data-st>Done</span><span class="ui-win__age">3d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">5F</span><span class="ui-win__who">0x5f70…1a2b</span><span class="ui-win__sub">qwen2.5:14b · RX 7900</span><span class="ui-win__st is-done" data-st>Done</span><span class="ui-win__age">5h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">A8</span><span class="ui-win__who">0xa811…9c04</span><span class="ui-win__sub">llama3.2:3b · RTX 3060</span><span class="ui-win__st is-done" data-st>Done</span><span class="ui-win__age">12h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">3D</span><span class="ui-win__who">0x3d62…f5e7</span><span class="ui-win__sub">sdxl · RTX 4080</span><span class="ui-win__st is-done" data-st>Done</span><span class="ui-win__age">1d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">B0</span><span class="ui-win__who">0xb09e…4d38</span><span class="ui-win__sub">llama3.2:3b · M3 Max</span><span class="ui-win__st is-done" data-st>Done</span><span class="ui-win__age">20m</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-chat" data-ui="chat">
-            <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Worker 0x7a3f · llama3.2:3b</div><span class="ui-chat__online">Running</span><span class="ui-spacer"></span></div>
-            <div class="ui-chat__body">
-              <div class="ui-chat__day">Session 4f1e · 4 free credits left</div>
-              <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Explain a Merkle proof in two sentences.</span></div>
-              <div class="ui-msg ui-msg--bot" data-chat-a>
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col">
-                  <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-chat__answer">A Merkle proof is the short list of hashes that links one record to a published root. Anyone can rehash the path and check that <b>the record was in the set</b>.</span>
-                  <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>1 credit</span><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>1.2 s</span></span>
-                </span>
-              </div>
-            </div>
-            <div class="ui-chat__input"><span class="ui-chat__ph">Write a prompt</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-          </div>
-        </div>
+    </div>
+    <ul class="flist">
+      <li data-reveal><span class="flist__ico" aria-hidden="true">+</span><h3>Nothing stored</h3><p>Prompts and answers live in memory and are gone when the stream ends.</p></li>
+      <li data-reveal><span class="flist__ico" aria-hidden="true">+</span><h3>Volunteer network</h3><p>Anyone with a GPU and Ollama can serve open models and earn for it.</p></li>
+      <li data-reveal><span class="flist__ico" aria-hidden="true">+</span><h3>On-chain payouts</h3><p>Every deposit is split by the vault; workers claim hourly with a Merkle proof.</p></li>
+    </ul>
+  </section>
+
+  <!-- 6. lavender marquee with a floating tilted card -->
+  <section class="float-strip" data-float>
+    <div class="marquee marquee--lav" data-marquee data-speed="-1" aria-hidden="true">
+      <div class="marquee__track"><span>PRIVATE CHAT <i>⊕</i></span><span>/</span><span>CODE ANSWERS <i>⊕</i></span><span>/</span><span>IMAGE AND VIDEO <i>⊕</i></span><span>/</span></div>
+    </div>
+    <a class="float-card" href="/app/image" data-float-card>
+      <span class="float-card__art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="float-card__foot"><b>Image<br>generation</b><small>Service</small></span>
+    </a>
+  </section>
+
+  <!-- 7. how it works: auto-advancing step line -->
+  <section class="how" id="how">
+    <div class="how__top">
+      <h2 class="big" data-rise>How Miro answers<br>your prompt</h2>
+      <div class="how__side">
+        <div class="how__icons" aria-hidden="true"><span>i</span><span>+</span></div>
+        <a class="pill pill--line" href="/app/chat">OPEN THE CHAT</a>
+      </div>
+    </div>
+    <div class="how__mid">
+      <div class="arrows"><button type="button" aria-label="Previous step" data-step-prev>‹</button><button type="button" aria-label="Next step" data-step-next>»</button></div>
+      <p class="how__statement"><b>Private by design,</b> <em>we route each prompt</em> <b>to one machine,</b> <em>from session cookie to streamed answer.</em></p>
+    </div>
+    <ol class="steps" data-steps>
+      <li class="is-on"><button type="button"><span class="steps__dot"></span>You send a prompt with a random session cookie, no account.</button></li>
+      <li><button type="button"><span class="steps__dot"></span>The coordinator holds the credit and picks an idle worker.</button></li>
+      <li><button type="button"><span class="steps__dot"></span>The worker runs the open model on its own GPU.</button></li>
+      <li><button type="button"><span class="steps__dot"></span>The answer streams back to you token by token.</button></li>
+      <li><button type="button"><span class="steps__dot"></span>Only the model, time, cost and status are written down.</button></li>
+      <li><button type="button"><span class="steps__dot"></span>Failed jobs refund; workers claim their share hourly.</button></li>
+    </ol>
+  </section>
+
+  <!-- 8. media card with live waveform -->
+  <section class="media" id="workers">
+    <div class="media__card" data-media>
+      <canvas class="media__bg" data-gpu aria-hidden="true"></canvas>
+      <div class="media__btns"><a class="pill pill--glass" href="/app/worker">GET THE WORKER</a><a class="pill pill--glass" href="/app/chat">OPEN THE CHAT</a></div>
+      <div class="pulse">
+        <span class="pulse__plus" aria-hidden="true">+</span>
+        <p class="pulse__k">Live network</p>
+        <p class="pulse__t">Average answer time</p>
+        <p class="pulse__s">Time to first token across online workers</p>
+        <canvas class="pulse__wave" data-wave aria-hidden="true"></canvas>
+        <p class="pulse__v"><span data-live>1.4</span><small>s</small></p>
       </div>
     </div>
   </section>
 
-  <section class="section g2" id="privacy" aria-labelledby="privacy-h">
-    <div class="wrap">
-      <div class="group">
-        <div class="section-head">
-          <h2 id="privacy-h">What an anonymous chat keeps. <span class="muted">The model, time and cost.</span></h2>
-        </div>
-        <div class="grid">
-          <article class="card card--row card--open span-6">
-            <h3>Each chat prompt goes to 1 worker</h3>
-            <p>The coordinator holds your credit, picks one machine and writes only the model, time and cost.</p>
-            <div class="panel"><div class="dg" data-diagram='{"layout":"lanes","alt":"Your prompt goes to the coordinator, which streams it from one worker, holds one credit and writes a ledger row.","input":{"label":"Prompt","icon":"ui:message-square","sub":"no account"},"core":{"label":"Coordinator","icon":"ui:server"},"lanes":[{"label":"Worker","icon":"ui:cpu","done":true,"sub":"llama3.2:3b"},{"label":"Credit","icon":"ui:coins","done":true,"sub":"1 credit"},{"label":"Ledger","icon":"ui:list","done":true,"sub":"model, time, cost"}]}'></div></div>
-          </article>
-          <article class="card card--row card--open span-6">
-            <h3>An anonymous session in a cookie</h3>
-            <p>You sign up with nothing. A random session sits in an HttpOnly cookie that page scripts cannot read.</p>
-            <div class="panel">
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
-                <div class="ui ui-notify" data-ui="notify" data-ui-still>
-                  <ul class="ui-notify__list" data-notify-list>
-                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Session started<time>now</time></span><span class="ui-note__body">5 free credits for today</span></span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Answer streamed<time>2m</time></span><span class="ui-note__body">1 credit, nothing written down</span></span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Conversation wiped<time>9m</time></span><span class="ui-note__body">Cleared from this tab</span></span></li>
-                  </ul>
-                </div>
-              </div></div>
-            </div>
-          </article>
-        </div>
-      </div>
-      <div class="grid">
-        <article class="card card--row card--open span-6">
-          <h3>Volunteer GPUs checked with known answers</h3>
-          <p>Canary prompts with a known reply go out between real jobs. Three failures and a worker is set aside.</p>
-          <div class="panel">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px">
-              <div class="ui ui-panel ui-checks" data-ui="checklist" data-ui-still>
-                <div class="ui-checks__head"><div class="ui-title">Canary probes · 0x91c2</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>2 of 5</div></div>
-                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.4"></i></div>
-                <ul class="ui-checks__list">
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Arithmetic reply matches</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Capital city reply matches</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Sorted list reply matches</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Unit conversion matches</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Reputation updated</span></li>
-                </ul>
-              </div>
-            </div></div>
-          </div>
-        </article>
-        <article class="card card--row card--open span-6">
-          <h3>Failed AI jobs are refunded</h3>
-          <p>When a worker drops out or runs past its time limit, the credits go back to your balance.</p>
-          <div class="panel">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:56px;--ay-sm:24px">
-              <div class="ui ui-panel ui-chat" data-ui="chat" data-ui-still>
-                <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Video · 8 seconds</div><span class="ui-chat__online">Refunded</span><span class="ui-spacer"></span></div>
-                <div class="ui-chat__body">
-                  <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">A paper boat on a rainy street, slow pan</span></div>
-                  <div class="ui-msg ui-msg--bot" data-chat-a>
-                    <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                    <span class="ui-msg__col">
-                      <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                      <span class="ui-chat__answer">The worker stopped answering after 30 seconds. <b>75 credits are back</b> in your balance; send it again to try another worker.</span>
-                    </span>
-                  </div>
-                </div>
-                <div class="ui-chat__input"><span class="ui-chat__ph">Write a prompt</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-              </div>
-            </div></div>
-          </div>
-        </article>
-      </div>
+  <!-- 9. guides -->
+  <section class="guides">
+    <h2 class="guides__cap">Knowledge and guides</h2>
+    <div class="guides__top">
+      <p class="guides__lead" data-rise>Our <span class="lav">open guides</span> show anyone how to use Miro privately, run a worker and read the ledger.</p>
+      <div class="guides__badge"><span class="guides__ico" aria-hidden="true">✶</span><span>Docs and<br>guides</span><a class="pill pill--lav" href="/docs">SEE ALL</a></div>
+    </div>
+    <ul class="guides__list">
+      <li data-reveal><span class="orb orb--1" aria-hidden="true"><i>+</i></span><h3>Your first<br>private chat</h3><p>What leaves your browser and what never does.</p></li>
+      <li data-reveal><span class="orb orb--2" aria-hidden="true"><i>+</i></span><h3>Running a worker<br>with Ollama</h3><p>From a spare GPU to your first paid job.</p></li>
+      <li data-reveal><span class="orb orb--3" aria-hidden="true"><i>+</i></span><h3>Credits and<br>USDG payouts</h3><p>How the vault splits every deposit on-chain.</p></li>
+    </ul>
+  </section>
+
+  <!-- 10. models as team cards -->
+  <section class="models" id="models">
+    <div class="models__top"><h2 class="big" data-rise>Models online</h2><div class="arrows"><button type="button" aria-label="Previous model" data-models-prev>‹</button><button type="button" aria-label="Next model" data-models-next>»</button></div></div>
+    <div class="models__row" data-models>
+      <article class="mcard mcard--lead"><span class="mcard__art" aria-hidden="true"></span><div class="mcard__body"><h3>llama3.2:3b</h3><p class="mcard__role">Chat · 1 credit</p><p>Fast everyday answers from a small model on 12 workers.</p></div></article>
+      <article class="mcard"><h3>qwen2.5:14b</h3><p class="mcard__role">Chat and code · 2 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>Stronger reasoning, and code in fenced blocks.</p></article>
+      <article class="mcard"><h3>llama3.1:70b</h3><p class="mcard__role">Long answers · 3 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>The largest model, on workers with two GPUs.</p></article>
+      <article class="mcard"><h3>sdxl</h3><p class="mcard__role">Images · 10 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>One picture per job, refunded if a worker drops.</p></article>
+      <article class="mcard"><h3>video</h3><p class="mcard__role">Clips · 50 to 100 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>Clips of 5, 8 or 10 seconds from open video models.</p></article>
     </div>
   </section>
 
-  <section class="section" id="statement" data-moment="letters-assemble" data-moment-opts='{"spread": 1}' aria-labelledby="statement-h">
-    <div class="wrap">
-      <h2 id="statement-h" class="mo-la__type">No chat is kept</h2>
-      <p class="mo-la__sub">Prompts and answers pass through memory and are gone when the stream ends. The ledger holds only the model, the time, the cost and the status of each job.</p>
-      <p class="ledger" aria-label="A ledger row: job 8812, llama3.2:3b, 1.2 seconds, 1 credit, done"><span>job 8812</span><span>llama3.2:3b</span><span>1.2 s</span><span>1 credit</span><span>done</span></p>
+  <!-- 11. roadmap with year wheel -->
+  <section class="history" id="history">
+    <div class="marquee marquee--fade" data-marquee aria-hidden="true">
+      <div class="marquee__track"><span>EMPOWERING PRIVATE AI <i>⊕</i></span><span>/</span><span class="lav">EMPOWERING PRIVATE AI</span><span>/</span></div>
     </div>
-  </section>
-
-  <section class="section" id="pricing" style="--hm: 2" aria-labelledby="pricing-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <h2 id="pricing-h">Pricing</h2>
-          <p>One credit is $0.10. Every AI answer is streamed, and every failed job is refunded.</p>
-          <ul class="rows rows--spec">
-            <li><span class="rows__name">Chat, small model</span><span class="rows__value">1 credit</span></li>
-            <li><span class="rows__name">Chat, large model</span><span class="rows__value">3 credits</span></li>
-            <li><span class="rows__name">Image</span><span class="rows__value">10 credits</span></li>
-            <li><span class="rows__name">Video, 5 seconds</span><span class="rows__value">50 credits</span></li>
-            <li><span class="rows__name">Video, 10 seconds</span><span class="rows__value">100 credits</span></li>
-          </ul>
-          <a class="link" href="/docs">See all prices</a>
-        </div>
-        <article class="card card--plan span-4 start-5">
-          <h3><img class="plan__ico" data-icon="ui:gift" src="/assets/icons/ui-gift.svg" alt=""> Free</h3>
-          <p class="muted">For trying it today</p>
-          <p class="price">$0</p>
-          <p class="t-small muted">5 credits a day for each session</p>
-          <a class="btn btn--secondary" href="/docs">Read the limits</a>
-          <ul>
-            <li>Chat and code on small models</li>
-            <li>No wallet and no account</li>
-            <li>20 requests a minute</li>
-            <li>Prompts up to 2,000 characters</li>
-          </ul>
-        </article>
-        <article class="card card--plan span-4 start-9 is-featured">
-          <h3><img class="plan__ico" data-icon="ui:coins" src="/assets/icons/ui-coins.svg" alt=""> Credits</h3>
-          <p class="muted">For images, video and large models</p>
-          <p class="price">$0.10<span class="muted"> a credit</span></p>
-          <p class="t-small muted">Paid in USDG on Robinhood Chain</p>
-          <a class="btn btn--secondary" href="/app/credits">Buy credits</a>
-          <ul>
-            <li>10 credits for every 1 USDG</li>
-            <li>Credited after 12 confirmations</li>
-            <li>70% goes to workers on-chain</li>
-            <li>30% funds buy-back and burn</li>
-          </ul>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="workers" aria-labelledby="workers-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-4">
-          <h2 id="workers-h">Earn USDG with your idle GPUs</h2>
-          <p>Run the worker beside Ollama. It takes jobs over a WebSocket, and every hour you can claim your share of 70% of paid credits with a Merkle proof.</p>
-          <div class="btn-row"><a class="btn btn--secondary" href="/app/worker">Start a worker</a></div>
-        </div>
-        <div class="card card--open span-6 start-7">
-          <div class="panel">
-            <div class="stage"><div class="at-rise fit" style="--fit-max:520px;--ax:max(32px, 50% - 260px);--ay:40px;--ay-sm:24px" data-ui-loop>
-              <div class="ui ui-panel ui-term" data-ui="terminal-run">
-                <div class="ui-term__head">
-                  <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-term__title">wi-worker</span>
-                  <span class="ui-meta">bash</span>
-                  <span class="ui-spacer"></span>
-                  <span class="ui-chip ui-chip--plain ui-term__branch">llama3.2:3b</span>
-                </div>
-                <div class="ui-term__screen" data-term-screen>
-                  <div class="ui-term__track" data-term-track>
-                    <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/<span class="ui-term__up">gpu/</span>worker</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>npx wi-worker</span></div>
-                    <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>4 of 4 jobs</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">chat job 8812</span><span class="ui-term__n">1 credit</span><span class="ui-term__t">1.2s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">canary probe</span><span class="ui-term__n">passed</span><span class="ui-term__t">0.4s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">code job 8815</span><span class="ui-term__n">1 credit</span><span class="ui-term__t">3.1s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">chat job 8821</span><span class="ui-term__n">1 credit</span><span class="ui-term__t">0.9s</span></div>
-                    <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
-                    <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Epoch 412</span><span class="ui-term__val">3 jobs</span><span class="ui-term__dim">(1 probe)</span></div>
-                    <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Accrued</span><span class="ui-term__val">0.21 USDG</span><span class="ui-term__dim">(claim hourly)</span></div>
-                    <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Waiting</b><span class="ui-term__dim">for the next job</span></div>
-                    <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~/<span class="ui-term__up">gpu/</span>worker</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
-                  </div>
-                </div>
-              </div>
-            </div></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" style="--hm: 2" aria-labelledby="faq-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-4">
-          <h2 id="faq-h">Questions</h2>
-          <p>About privacy, models and paying.</p>
-          <a class="link" href="/docs">Read the docs</a>
-          <div class="panel faq__dg"><div class="dg" data-diagram='{"layout":"hub","alt":"The coordinator connects your session cookie, the workers, the credit vault, the job ledger and the canary probes.","center":{"label":"Coordinator","icon":"ui:server"},"spokes":[{"label":"Session","icon":"ui:cookie"},{"label":"Workers","icon":"ui:cpu"},{"label":"Vault","icon":"ui:wallet"},{"label":"Ledger","icon":"ui:list"},{"label":"Probes","icon":"ui:shield-check"}]}'></div></div>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is anything I type in the chat stored?</h3><p>No. Each job leaves a row with its model, time, cost and status. Prompts and answers stay in memory and are gone when the stream ends.</p></div>
-          <div class="faq__item"><h3>Can a volunteer worker read my prompt?</h3><p>Yes, the one worker that runs it sees the text, as any model host does. It never learns who you are, and canary prompts check its answers.</p></div>
-          <div class="faq__item"><h3>What if no volunteer GPU is free?</h3><p>Your job waits in the queue. With no worker for that model online you get an error at once, and a timed-out job is refunded.</p></div>
-          <div class="faq__item"><h3>How do I pay for more chat credits?</h3><p>Deposit USDG on Robinhood Chain into the credit vault from the Credits page. 1 USDG buys 10 credits.</p></div>
-        </div>
-      </div>
+    <div class="history__body" data-history>
+      <div class="history__left"><p>Our roadmap</p><a class="ask" href="/app/chat"><span class="ask__av" aria-hidden="true"><img src="/logo.png" alt=""></span>Have a<br>question?</a></div>
+      <ol class="wheel" data-wheel>
+        <li data-text="Coordinator, workers and the credit vault run on a local chain.">2025 Q1</li>
+        <li data-text="Canary probes and worker reputation go live.">2025 Q3</li>
+        <li data-text="Image and video jobs join chat and code.">2026 Q1</li>
+        <li data-text="Miro moves to Robinhood Chain mainnet with USDG credits.">2026 Q4</li>
+        <li data-text="Open worker sign-up and hourly Merkle payouts for everyone.">2027 Q1</li>
+        <li data-text="More open models and regions as volunteers join.">2027 Q3</li>
+      </ol>
+      <figure class="history__fig"><figcaption data-wheel-text>Miro moves to Robinhood Chain mainnet with USDG credits.</figcaption><span class="history__art" aria-hidden="true"></span></figure>
     </div>
   </section>
 </main>
 
-<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">Ask your first question</h2>
-        <p>5 free credits a day. No account, no wallet.</p>
-      </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="/app/chat">Open the chat<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-    </div>
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><img class="brand-mark" src="/logo.png" alt="" width="30" height="30">Miro</a>
-          <p class="footer__lede">AI answers from volunteer machines.</p>
-        </div>
-        <div class="span-2 footer__col"><h3>Chat</h3><ul><li><a href="/app/chat">Chat</a></li><li><a href="/app/code">Code</a></li><li><a href="/app/image">Image</a></li><li><a href="/app/video">Video</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Privacy</h3><ul><li><a href="#privacy">What is kept</a></li><li><a href="#faq">Questions</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Pricing</h3><ul><li><a href="#pricing">Prices</a></li><li><a href="/app/credits">Buy credits</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Workers</h3><ul><li><a href="/app/worker">Start a worker</a></li><li><a href="/docs">Docs</a></li></ul></div>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 Miro</span>
-        <div class="socials"></div>
-      </div>
-    </div>
+<!-- 12. giant call letters and footer -->
+<footer class="foot">
+  <a class="giant" href="/app/chat" data-giant aria-label="Start a chat"><span aria-hidden="true">START A CHAT</span></a>
+  <div class="foot__grid">
+    <div><a class="hdr__brand" href="#top"><img src="/logo.png" alt="" width="28" height="28"><span>MIRO</span></a><p>Anonymous AI answers from volunteer machines.</p></div>
+    <nav aria-label="App"><h3>App</h3><a href="/app/chat">Chat</a><a href="/app/code">Code</a><a href="/app/image">Image</a><a href="/app/video">Video</a></nav>
+    <nav aria-label="Network"><h3>Network</h3><a href="/app/credits">Buy credits</a><a href="/app/worker">Run a worker</a><a href="/docs">Docs</a></nav>
+    <p class="foot__legal">© 2026 Miro</p>
   </div>
 </footer>
-
-<script type="module" src="/assets/system.js"></script>
-<script type="module" src="/assets/motion/motion.js"></script>
-<script type="module" src="/assets/layout/layout.js"></script>
-<script type="module" src="/assets/diagrams/mount.js"></script>
 </body>
 </html>
