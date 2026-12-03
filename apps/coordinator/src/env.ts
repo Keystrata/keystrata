@@ -18,6 +18,11 @@ const Env = z.object({
     .string()
     .optional()
     .transform((v) => v === "1"),
+  /** memory (dev/tests) | pg (needs DATABASE_URL) */
+  STORE: z.enum(["memory", "pg"]).default("memory"),
+  DATABASE_URL: z.string().optional(),
+  /** canary probes: interval in ms, 0 disables */
+  CANARY_INTERVAL_MS: z.coerce.number().default(0),
   LOG_LEVEL: z.string().default("info"),
   NODE_ENV: z.string().default("development"),
 });
@@ -28,6 +33,8 @@ export function loadEnv(src: Record<string, string | undefined> = process.env): 
   if (env.NODE_ENV === "production") {
     if (env.JWT_SECRET.startsWith("dev-only")) throw new Error("JWT_SECRET must be set in production");
     if (env.DEV_AUTO_ENROLL) throw new Error("DEV_AUTO_ENROLL is forbidden in production");
+    if (env.STORE !== "pg") throw new Error("production requires STORE=pg");
   }
+  if (env.STORE === "pg" && !env.DATABASE_URL) throw new Error("STORE=pg requires DATABASE_URL");
   return env;
 }

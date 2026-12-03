@@ -2,14 +2,26 @@ import { readFileSync } from "node:fs";
 import { chainById } from "@wi/config";
 import { loadEnv } from "./env.js";
 import { createLogger } from "./log.js";
+import pg from "pg";
 import { MemoryStore } from "./store/memory.js";
+import { PgStore } from "./store/pg.js";
+import { migrate } from "./db/migrate.js";
+import type { Store } from "./store/types.js";
 import { buildApp } from "./app.js";
 import { DepositWatcher } from "./deposits.js";
 
 const env = loadEnv();
 const log = createLogger(env.LOG_LEVEL);
-// TODO(docker): swap for PgStore once Postgres is available
-const store = new MemoryStore();
+let store: Store;
+if (env.STORE === "pg") {
+  const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 20 });
+  await migrate(pool);
+  store = new PgStore(pool);
+  log.info("using postgres store");
+} else {
+  store = new MemoryStore();
+  log.warn("using in-memory store (not durable)");
+}
 const { app, payouts } = await buildApp({ env, store, log });
 
 if (env.DEPLOYMENTS_FILE) {

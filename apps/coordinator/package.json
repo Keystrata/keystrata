@@ -19,13 +19,17 @@
     "drizzle-orm": "^0.38.3",
     "fastify": "^5.2.0",
     "jose": "^5.9.6",
+    "pg": "^8.23.1",
     "pino": "^9.5.0",
     "viem": "^2.21.57",
     "ws": "^8.18.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/pg": "^8.23.1",
     "@types/ws": "^8.5.13",
+    "testcontainers": "^12.2.2",
     "tsx": "^4.19.2"
   }
 }
