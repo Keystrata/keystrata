@@ -19,10 +19,14 @@ function clientIp(req: NextRequest): string | undefined {
   return hops?.at(-1);
 }
 
-async function ensureSession(ip: string | undefined): Promise<string> {
+/**
+ * Returns the session from the cookie, or mints a new one. `fresh` forces a new session: used when the
+ * coordinator no longer knows the cookie's session (restart of an in-memory store, expiry, wiped DB).
+ */
+async function ensureSession(ip: string | undefined, fresh = false): Promise<{ session: string; reused: boolean }> {
   const jar = await cookies();
   const existing = jar.get(COOKIE)?.value;
-  if (existing) return existing;
+  if (existing && !fresh) return { session: existing, reused: true };
   const r = await fetch(`${UPSTREAM}/v1/session`, { method: "POST", headers: ip ? { "x-forwarded-for": ip } : {} });
   if (!r.ok) throw new Error("coordinator unavailable");
   const { session } = (await r.json()) as { session: string };
@@ -33,26 +37,41 @@ async function ensureSession(ip: string | undefined): Promise<string> {
     path: "/api/c",
     maxAge: 30 * 24 * 3600,
   });
-  return session;
+  return { session, reused: false };
 }
 
 async function forward(req: NextRequest, path: string[]) {
   const p = path.join("/");
   if (!ALLOWED.test(p)) return Response.json({ title: "not found", status: 404 }, { status: 404 });
   const ip = clientIp(req);
-  const session = await ensureSession(ip);
-  const headers: Record<string, string> = { "x-session": session };
-  if (ip) headers["x-forwarded-for"] = ip;
-  const ct = req.headers.get("content-type");
-  if (ct) headers["content-type"] = ct;
-  const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ey")) headers.authorization = auth; // SIWE JWT only
-  const upstream = await fetch(`${UPSTREAM}/${p}${req.nextUrl.search}`, {
-    method: req.method,
-    headers,
-    body: req.method === "GET" ? undefined : await req.text(),
-    signal: req.signal, // closing the tab cancels the upstream job
-  });
+  const body = req.method === "GET" ? undefined : await req.text(); // read once: a retry re-sends it
+  const call = (session: string) => {
+    const headers: Record<string, string> = { "x-session": session };
+    if (ip) headers["x-forwarded-for"] = ip;
+    const ct = req.headers.get("content-type");
+    if (ct) headers["content-type"] = ct;
+    const auth = req.headers.get("authorization");
+    if (auth?.startsWith("Bearer ey")) headers.authorization = auth; // SIWE JWT only
+    return fetch(`${UPSTREAM}/${p}${req.nextUrl.search}`, {
+      method: req.method,
+      headers,
+      body,
+      signal: req.signal, // closing the tab cancels the upstream job
+    });
+  };
+  const first = await ensureSession(ip);
+  let upstream = await call(first.session);
+  // A 401 with a cookie we did not just mint means the coordinator forgot that session.
+  // Mint a new one and retry once, so a stale cookie cannot lock the user out until it expires.
+  // Only for the coordinator's "unknown session" error: other 401s (bad SIWE signature, expired JWT) must
+  // not replace the anonymous session, or the user would lose its credits.
+  if (upstream.status === 401 && first.reused) {
+    const text = await upstream.text();
+    if (!/unknown session/i.test(text)) {
+      return new Response(text, { status: 401, headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" } });
+    }
+    upstream = await call((await ensureSession(ip, true)).session);
+  }
   const out = new Headers();
   for (const h of ["content-type", "x-job-id", "cache-control"]) {
     const v = upstream.headers.get(h);
