@@ -1,6 +1,6 @@
 /*
- * THEME LAYER: the app pages (/app/*, /docs). The landing page (public/index.html) uses the design kit in
- * public/assets; this file repeats its tokens (palette white-mint-tiles, Instrument Sans and DM Mono, sharp
+ * THEME LAYER: the app pages (/app/*, /docs). The landing page (public/index.html) uses public/assets/miro;
+ * this file repeats its tokens (white with a lavender accent, Instrument Sans and DM Mono, sharp
  * radius) so both read as one product. Components use semantic class names only.
  */
 @font-face { font-family: "Instrument Sans"; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; src: url("/fonts/instrument-sans.woff2") format("woff2"); }
@@ -9,14 +9,15 @@
 
 :root {
   --bg: #ffffff;
-  --surface: #f3f3f3;
-  --surface-2: #fafafa;
-  --ink: #232323;
+  --surface: #f4f4f6;
+  --surface-2: #fafafb;
+  --ink: #141414;
   --muted: #5c5c5c;
-  --line: #e4e4e4;
-  --accent: #a1ffcb;
-  --accent-ink: #232323;
-  --accent-deep: #137a46;
+  --line: #e6e6ea;
+  --accent: #8e7cf6;
+  --accent-soft: #ece8ff;
+  --accent-ink: #ffffff;
+  --accent-deep: #5b45e0;
   --action: #232323;
   --action-ink: #ffffff;
   --inv-bg: #232323;
@@ -52,7 +53,7 @@ code, pre, .mono { font-family: var(--mono); font-size: 0.9em; }
 .mono { word-break: break-all; }
 .muted { color: var(--muted); }
 img, video { max-width: 100%; display: block; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent-soft); }
 
 /* ---------------------------------------------------------------- app shell */
 .app { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
@@ -74,7 +75,7 @@ img, video { max-width: 100%; display: block; }
 .app-nav__ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .app-nav__foot { margin-top: auto; display: grid; gap: 10px; }
 .app-nav__note { font-size: 13px; color: var(--muted); padding: 0 10px; display: flex; align-items: center; gap: 8px; }
-.app-nav__note::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #e3fff0; flex: none; }
+.app-nav__note::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); flex: none; }
 
 .app-main { min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 20px clamp(16px, 3vw, 40px) 40px; }
 .app-main > :not(.statusbar) { width: 100%; max-width: 880px; margin-inline: auto; }
@@ -86,7 +87,7 @@ img, video { max-width: 100%; display: block; }
 }
 .statusbar > span { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--surface); color: var(--ink); white-space: nowrap; }
 .statusbar > span:first-child::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2fbf71; }
-.statusbar > span:last-child { background: var(--accent); font-weight: 500; }
+.statusbar > span:last-child { background: var(--accent-soft); color: var(--accent-deep); font-weight: 500; }
 .statusbar--down > span:first-child::before { background: var(--danger); }
 
 /* ---------------------------------------------------------------- panels, rows, forms */
@@ -103,7 +104,7 @@ select { padding-right: 32px; appearance: none; cursor: pointer;
   background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23232323' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center / 12px; }
 textarea { width: 100%; min-height: 96px; padding: 12px 14px; resize: vertical; line-height: 1.5; }
 :is(input, select, textarea):hover { border-color: #b4b4b4; }
-:is(input, select, textarea):focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent); }
+:is(input, select, textarea):focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
 label > :is(select, input) { margin-left: 8px; font-weight: 400; }
 
 button {
@@ -116,8 +117,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button[type="submit"] { background: var(--action); color: var(--action-ink); }
 button[type="submit"]:hover:not(:disabled) { background: #000; }
-.btn--accent { background: var(--accent); color: var(--accent-ink); }
-.btn--accent:hover:not(:disabled) { background: #8ef5ba; }
+.btn--accent { background: var(--accent-deep); color: var(--accent-ink); }
+.btn--accent:hover:not(:disabled) { background: #4a34d1; }
 
 .msg--error { color: var(--danger); }
 p.msg--error, span.msg--error { background: var(--danger-bg); padding: 8px 12px; border-radius: var(--r); font-size: 14px; }
@@ -149,7 +150,7 @@ figure { margin: 0; display: grid; gap: 8px; }
 figure > :is(img, video) { width: 100%; border-radius: var(--r); background: var(--surface); }
 figure > p { min-height: 160px; display: grid; place-items: center; background: var(--surface); border-radius: var(--r); font-size: 14px; }
 figcaption { font-size: 13px; }
-.cost { margin-left: auto; font: 500 13px/1 var(--mono); background: var(--accent); padding: 7px 10px; border-radius: 999px; color: var(--accent-ink); }
+.cost { margin-left: auto; font: 500 13px/1 var(--mono); background: var(--accent-soft); padding: 7px 10px; border-radius: 999px; color: var(--accent-deep); }
 
 /* ---------------------------------------------------------------- page heads, credits, worker */
 .page-head { display: grid; gap: 6px; }
