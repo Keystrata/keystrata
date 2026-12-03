@@ -11,5 +11,6 @@ coverage/
 packages/contracts/out/
 packages/contracts/cache/
 packages/contracts/broadcast/
+packages/contracts/lib/
 # worker local identity
 .web3-inference/

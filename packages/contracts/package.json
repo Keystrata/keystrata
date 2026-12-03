@@ -1,0 +1,12 @@
+{
+  "name": "@wi/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "deps": "forge install foundry-rs/forge-std --no-git && forge install OpenZeppelin/openzeppelin-contracts@v5.1.0 --no-git",
+    "build:sol": "forge build",
+    "test:sol": "forge test",
+    "coverage": "forge coverage --report summary",
+    "deploy:anvil": "forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast"
+  }
+}
