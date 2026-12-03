@@ -14,5 +14,9 @@ describe("pricing", () => {
     expect(priceFor("video", "v", 8)).toBe(75);
     expect(() => priceFor("video", "v", 7)).toThrow();
   });
-  it("finds chains", () => expect(chainById(46630).name).toMatch(/Testnet/));
+  it("finds chains", () => {
+    expect(chainById(4663).name).toBe("Robinhood Chain");
+    expect(chainById(4663).stablecoin.symbol).toBe("USDG");
+    expect(() => chainById(46630)).toThrow(); // testnet removed
+  });
 });

@@ -31,9 +31,20 @@ if (env.CANARY_INTERVAL_MS > 0) {
 }
 
 if (env.DEPLOYMENTS_FILE) {
-  const d = JSON.parse(readFileSync(env.DEPLOYMENTS_FILE, "utf8")) as { vault: `0x${string}`; startBlock: number };
+  const d = JSON.parse(readFileSync(env.DEPLOYMENTS_FILE, "utf8")) as {
+    chainId: number;
+    vault: `0x${string}`;
+    usdc: `0x${string}`;
+    startBlock: number;
+  };
+  const chain = chainById(env.CHAIN_ID);
+  if (d.chainId !== chain.chainId) throw new Error(`${env.DEPLOYMENTS_FILE} is for chain ${d.chainId}, CHAIN_ID is ${chain.chainId}`);
+  const pinned = chain.stablecoin.address;
+  if (pinned && d.usdc.toLowerCase() !== pinned.toLowerCase()) {
+    throw new Error(`vault stablecoin ${d.usdc} is not the official ${chain.stablecoin.symbol} ${pinned}`);
+  }
   const watcher = new DepositWatcher(
-    { rpcUrl: env.RPC_URL, vault: d.vault, startBlock: BigInt(d.startBlock), confirmations: chainById(env.CHAIN_ID).confirmations },
+    { rpcUrl: env.RPC_URL, vault: d.vault, startBlock: BigInt(d.startBlock), confirmations: chain.confirmations },
     store,
     log,
   );

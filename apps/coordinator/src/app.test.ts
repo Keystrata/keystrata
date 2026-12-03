@@ -230,4 +230,15 @@ describe("client IP and proxies", () => {
       loadEnv({ NODE_ENV: "production", STORE: "pg", DATABASE_URL: "postgres://x", JWT_SECRET: "x".repeat(40), TRUST_PROXY: "true" }),
     ).toThrow(/TRUST_PROXY/);
   });
+
+  it("refuses anything but Robinhood Chain mainnet in production", () => {
+    const prod = { NODE_ENV: "production", STORE: "pg", DATABASE_URL: "postgres://x", JWT_SECRET: "x".repeat(40) };
+    const rpc = "https://rpc.mainnet.chain.robinhood.com";
+    const file = "/deployments/4663.json";
+    expect(() => loadEnv({ ...prod, RPC_URL: rpc, DEPLOYMENTS_FILE: file })).toThrow(/CHAIN_ID=4663/); // default 31337
+    expect(() => loadEnv({ ...prod, CHAIN_ID: "46630", RPC_URL: rpc, DEPLOYMENTS_FILE: file })).toThrow(/CHAIN_ID=4663/);
+    expect(() => loadEnv({ ...prod, CHAIN_ID: "4663", DEPLOYMENTS_FILE: file })).toThrow(/RPC_URL/); // default is local
+    expect(() => loadEnv({ ...prod, CHAIN_ID: "4663", RPC_URL: rpc })).toThrow(/DEPLOYMENTS_FILE/);
+    expect(loadEnv({ ...prod, CHAIN_ID: "4663", RPC_URL: rpc, DEPLOYMENTS_FILE: file }).CHAIN_ID).toBe(4663);
+  });
 });

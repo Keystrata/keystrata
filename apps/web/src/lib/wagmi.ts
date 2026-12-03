@@ -19,9 +19,26 @@ export const wagmiConfig = createConfig({
   ssr: true,
 });
 
+/** Symbol of the deposit stablecoin: USDG on Robinhood Chain mainnet, MockUSDC on anvil. */
+export const stableSymbol = c.stablecoin.symbol;
+
+/**
+ * The stablecoin address comes from @wi/config when the chain pins one (mainnet), so a typo in the env
+ * cannot point deposits at a wrong token. NEXT_PUBLIC_USDC_ADDRESS is only used on anvil (MockUSDC).
+ */
+function stablecoinAddress(): `0x${string}` {
+  const fromEnv = process.env.NEXT_PUBLIC_USDC_ADDRESS as `0x${string}` | undefined;
+  const pinned = c.stablecoin.address;
+  if (!pinned) return fromEnv as `0x${string}`;
+  if (fromEnv && fromEnv.toLowerCase() !== pinned.toLowerCase()) {
+    throw new Error(`NEXT_PUBLIC_USDC_ADDRESS ${fromEnv} does not match the ${c.stablecoin.symbol} address ${pinned} for chain ${c.chainId}`);
+  }
+  return pinned;
+}
+
 export const addresses = {
   vault: process.env.NEXT_PUBLIC_VAULT_ADDRESS as `0x${string}`,
-  usdc: process.env.NEXT_PUBLIC_USDC_ADDRESS as `0x${string}`,
+  usdc: stablecoinAddress(),
   token: process.env.NEXT_PUBLIC_TOKEN_ADDRESS as `0x${string}`,
   distributor: process.env.NEXT_PUBLIC_DISTRIBUTOR_ADDRESS as `0x${string}`,
 };

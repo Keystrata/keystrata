@@ -5,7 +5,7 @@ import { useAccount, useReadContract, useWriteContract, useWaitForTransactionRec
 import { parseUnits } from "viem";
 import { pricing } from "@wi/config";
 import { api } from "@/lib/api";
-import { addresses } from "@/lib/wagmi";
+import { addresses, stableSymbol } from "@/lib/wagmi";
 import { erc20Abi, vaultAbi } from "@/lib/abi";
 import { Wallet } from "@/components/Wallet";
 
@@ -14,7 +14,7 @@ interface Intent {
   accountId: `0x${string}`;
 }
 
-/** Pay with USDC: approve, then CreditVault.depositUsdc(accountId, amount). Credits arrive via the deposit watcher. */
+/** Pay with the chain stablecoin (USDG on mainnet, MockUSDC on anvil): approve, then CreditVault.depositUsdc(accountId, amount). Credits arrive via the deposit watcher. */
 export default function CreditsPage() {
   const qc = useQueryClient();
   const { address } = useAccount();
@@ -54,7 +54,7 @@ export default function CreditsPage() {
       <Wallet />
       <p className="mono muted">deposit account id: {intent.data?.accountId ?? "…"}</p>
       <label>
-        amount (USDC){" "}
+        amount ({stableSymbol}){" "}
         <input inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} />
       </label>{" "}
       <span>= {credits} credits</span>
@@ -65,7 +65,7 @@ export default function CreditsPage() {
             disabled={!address || isPending || amount === 0n}
             onClick={() => writeContract({ address: addresses.usdc, abi: erc20Abi, functionName: "approve", args: [addresses.vault, amount] })}
           >
-            1. approve USDC
+            1. approve {stableSymbol}
           </button>
         ) : (
           <button

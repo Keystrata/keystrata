@@ -16,7 +16,7 @@ import {WorkerRegistry} from "../src/WorkerRegistry.sol";
 ///         (root poster, slasher, keeper) for local testing.
 contract Deploy is Script {
     function run() external {
-        require(block.chainid == 31337, "Deploy.s.sol is anvil-only; write a reviewed script for testnet");
+        require(block.chainid == 31337, "Deploy.s.sol is anvil-only; use DeployMainnet.s.sol for Robinhood Chain");
         uint256 pk = vm.envOr("DEPLOYER_PK", uint256(0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80));
         address deployer = vm.addr(pk);
 

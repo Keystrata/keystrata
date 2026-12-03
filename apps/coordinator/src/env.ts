@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAINNET_CHAIN_ID } from "@wi/config";
 
 const Env = z.object({
   PORT: z.coerce.number().default(4010),
@@ -50,6 +51,10 @@ export function loadEnv(src: Record<string, string | undefined> = process.env): 
     if (env.DEV_AUTO_ENROLL) throw new Error("DEV_AUTO_ENROLL is forbidden in production");
     if (env.STORE !== "pg") throw new Error("production requires STORE=pg");
     if (env.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY=true is forbidden in production; list the proxy addresses");
+    // Production runs on Robinhood Chain mainnet only: never on the local anvil chain or a local RPC.
+    if (env.CHAIN_ID !== MAINNET_CHAIN_ID) throw new Error(`production requires CHAIN_ID=${MAINNET_CHAIN_ID} (Robinhood Chain mainnet)`);
+    if (/^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:|\/|$)/.test(env.RPC_URL)) throw new Error("production requires a mainnet RPC_URL, not a local one");
+    if (!env.DEPLOYMENTS_FILE) throw new Error("production requires DEPLOYMENTS_FILE (deployments/4663.json) for the deposit watcher");
   }
   if (env.STORE === "pg" && !env.DATABASE_URL) throw new Error("STORE=pg requires DATABASE_URL");
   return env;

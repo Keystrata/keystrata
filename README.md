@@ -1,8 +1,8 @@
 # web3-inference
 
-A private, decentralized AI inference network. Anonymous users send prompts. A coordinator hands each job to a volunteer worker (Ollama / Stable Diffusion / video backend) and streams the answer back. Users pay with credits bought on-chain in USDC or the protocol token, and the payment split happens on-chain at deposit time (70% workers / 30% buy-back-and-burn). Workers claim USDC through Merkle proofs.
+A private, decentralized AI inference network. Anonymous users send prompts. A coordinator hands each job to a volunteer worker (Ollama / Stable Diffusion / video backend) and streams the answer back. Users pay with credits bought on-chain in a USD stablecoin (USDG on Robinhood Chain mainnet, MockUSDC on anvil) or the protocol token, and the payment split happens on-chain at deposit time (70% workers / 30% buy-back-and-burn). Workers claim the stablecoin through Merkle proofs.
 
-Target chain: **Robinhood Chain** (Arbitrum Orbit L2). Local development runs on **anvil**.
+Target chain: **Robinhood Chain mainnet** (chainId 4663, Arbitrum Orbit L2). Local development runs on **anvil**. There is no testnet config.
 
 ## Layout
 
@@ -99,7 +99,7 @@ Contract coverage (`forge coverage`): CreditVault 90% lines, PayoutDistributor 8
 | 9 | Anti-fraud: canaries, redundant sampling | canaries done (known-answer probes, reputation, quarantine after 3 failures). Redundant sampling pending |
 | 10 | Web app | done (functional, unstyled) |
 | 11 | E2E (Playwright), k6 load, privacy test | done |
-| 12 | Testnet deployment | **not done on purpose** (no testnet/mainnet deploys, anvil keys only) |
+| 12 | Mainnet deployment (Robinhood Chain) | script ready and dry-run on a local mainnet fork (`DeployMainnet.s.sol`); the real deploy is done by the owner, see "Robinhood Chain mainnet". No testnet config |
 | 13 | Audit prep | threat model written (`docs/threat-model.md`) |
 
 ### Still open
@@ -122,19 +122,47 @@ Get-Content tests/load/k6.js | docker run --rm -i -e API=http://host.docker.inte
 
 Local result (Postgres, 4 mock workers): 247 chats at up to 8 new users/s, all streamed to `done`, p95 354 ms; reads at 100 rps p95 2 ms with 0 errors; one IP hammering session creation got 37 × 429. Afterwards: 0 open credit holds, 0 negative balances. These numbers measure the coordinator only; mock workers answer in about 300 ms.
 
-## Unverified chain values
+## Robinhood Chain mainnet
 
-`docs.robinhood.com` could not be read from this machine (the TLS connection was intercepted by the ISP and returned a certificate for a different host). The values in `packages/config/src/chains.ts` come from a third-party page ([Bitquery](https://docs.bitquery.io/docs/blockchain/robinhood/robinhood-chain-rpc-chain-id/)) and are marked `verified: false`:
+The project knows two chains only: local anvil (31337) and Robinhood Chain mainnet (4663). There is no testnet config.
 
-| | Testnet | Mainnet |
+| | Value | Source |
 |---|---|---|
-| chainId | 46630 | 4663 |
-| RPC | https://rpc.testnet.chain.robinhood.com | https://rpc.mainnet.chain.robinhood.com |
-| Explorer | https://explorer.testnet.chain.robinhood.com | https://robinhoodchain.blockscout.com (another source says robinscan.io) |
-| Gas | ETH | ETH |
-| USDC | **unknown, placeholder `null`** | **unknown, placeholder `null`** |
+| chainId | 4663 | docs.robinhood.com/chain |
+| RPC | https://rpc.mainnet.chain.robinhood.com | docs.robinhood.com/chain |
+| Explorer | https://robinhoodchain.blockscout.com | docs.robinhood.com/chain/protocol-contracts |
+| Gas | ETH | |
+| Stablecoin | **USDG** (Global Dollar) `0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`, 6 decimals, EIP-2612 permit | docs.robinhood.com/chain/contracts, Blockscout token API |
 
-Check them against the official docs from another network before any testnet use, then set `verified: true`.
+**Why USDG and not USDC:** the official token list has no USDC on Robinhood Chain. USDG is the only stablecoin listed. It has 6 decimals like USDC, so the contracts work unchanged (the `usdc` names in code mean "the USD stablecoin"). The address is pinned in `packages/config`; the web app and the coordinator refuse a deployment that uses another token. USDG is an upgradeable proxy whose issuer can **pause** it and **freeze** addresses: a paused USDG stops deposits and claims, and a frozen worker cannot claim.
+
+Some networks intercept TLS for `*.robinhood.com` (this dev machine does). `https://robinhood.drpc.org` is a public alternative RPC that returned chainId 4663.
+
+### Deploy (done by the owner, from the owner's wallet)
+
+1. Create a Safe on Robinhood Chain (`MULTISIG`) and a separate hot wallet for the coordinator (`OPERATOR`). Use a hardware wallet or encrypted keystore for the deployer; never put a key in a file.
+2. Fill `infra/mainnet/deploy.env.example` (load it into the shell), then simulate. A simulation writes `deployments/4663.dry-run.json` only:
+   ```powershell
+   cd packages/contracts
+   forge script script/DeployMainnet.s.sol --rpc-url robinhood --sender <DEPLOYER> --ledger
+   ```
+3. Deploy (needs about 0.00035 ETH of gas at the fork's prices; check before sending) and verify on Blockscout:
+   ```powershell
+   forge script script/DeployMainnet.s.sol --rpc-url robinhood --sender <DEPLOYER> --ledger --broadcast --verify --verifier blockscout --verifier-url https://robinhoodchain.blockscout.com/api/
+   ```
+   This writes `deployments/4663.json`, with `startBlock` read from ArbSys (on Arbitrum chains `block.number` is the L1 block).
+4. Configure the apps from `infra/mainnet/coordinator.env.example` and `infra/mainnet/web.env.example`. With `NODE_ENV=production` the coordinator refuses any chain but 4663, a local RPC, a missing deployments file, the memory store, and a deployment whose stablecoin is not USDG.
+
+What the script sets up: a `TimelockController` (2-day delay, proposer/executor = Safe, self-administered) holds `DEFAULT_ADMIN` on every contract and is the treasury for the 30% share. `OPERATOR` gets only root posting, oracle keeper and slasher. `GUARDIAN` (default: the Safe) can pause; unpausing needs the timelock. The deployer keeps no role; the script asserts this. The full token supply goes to the Safe. No mock token and no minting of stablecoins.
+
+Tested on a local fork of mainnet (`anvil --fork-url https://robinhood.drpc.org --chain-id 4663`, anvil test keys, no real funds): the script deployed, the role checks passed, a 10 USDG deposit split 7 to the distributor and 3 to the timelock, and the coordinator on chain 4663 credited a 5 USDG deposit as 50 credits after 12 confirmations.
+
+### Before real users
+
+- External audit of the contracts (coverage is below the 95% target for the vault and distributor).
+- `ManualPriceOracle` needs the operator to refresh the price within `MAX_ORACLE_AGE` (1 day) or token deposits revert; replace it with a TWAP once a pool exists.
+- Payout roots are posted by the operator; monitor the challenge window and keep the guardian ready to pause.
+- Run the coordinator with Postgres, a paid RPC, backups and alerting; Redis queue for more than one replica is still open.
 
 ## Design notes and known gaps
 

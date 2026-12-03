@@ -5,7 +5,7 @@ import { useAccount, useSignMessage, useWriteContract } from "wagmi";
 import { formatUnits } from "viem";
 import { api, ApiError } from "@/lib/api";
 import { signIn } from "@/lib/siwe";
-import { addresses, appChain } from "@/lib/wagmi";
+import { addresses, appChain, stableSymbol } from "@/lib/wagmi";
 import { distributorAbi } from "@/lib/abi";
 import { Wallet } from "@/components/Wallet";
 
@@ -85,7 +85,7 @@ export default function WorkerPage() {
               </li>
             ))}
           </ul>
-          <p>earned (accrued): {me.data ? formatUnits(BigInt(me.data.earnedMicroUsdc), 6) : "…"} USDC</p>
+          <p>earned (accrued): {me.data ? formatUnits(BigInt(me.data.earnedMicroUsdc), 6) : "…"} {stableSymbol}</p>
           {claim.data?.claim ? (
             <button
               type="button"
@@ -98,7 +98,7 @@ export default function WorkerPage() {
                 })
               }
             >
-              claim {formatUnits(BigInt(claim.data.claim.cumulative), 6)} USDC (epoch {claim.data.claim.epoch})
+              claim {formatUnits(BigInt(claim.data.claim.cumulative), 6)} {stableSymbol} (epoch {claim.data.claim.epoch})
             </button>
           ) : (
             <p className="muted">no claimable epoch yet, roots are published hourly after a challenge window</p>
