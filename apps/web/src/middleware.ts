@@ -1,8 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { chainById } from "@wi/config";
 
-/** Nonce-based CSP on every page. Wallet RPC reads go to the configured chain RPC only. */
+/**
+ * The landing page (/) is static HTML from public/index.html: it has no inline script and no wallet, so it
+ * gets a strict CSP without a nonce (scripts and fonts from this origin only, nothing to connect to).
+ */
+const LANDING_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
+/** Nonce-based CSP on every app page. Wallet RPC reads go to the configured chain RPC only. */
 export function middleware(req: NextRequest) {
+  if (req.nextUrl.pathname === "/" || req.nextUrl.pathname === "/index.html") {
+    const res = NextResponse.next();
+    res.headers.set("Content-Security-Policy", LANDING_CSP);
+    return res;
+  }
   const nonce = btoa(crypto.randomUUID());
   const dev = process.env.NODE_ENV !== "production";
   const chainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? 31337);

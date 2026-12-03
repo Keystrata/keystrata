@@ -14,7 +14,12 @@ export function Wallet() {
       <div className="row">
         {connectors.length === 0 && <span className="muted">no wallet found, install an EVM wallet</span>}
         {connectors.map((c) => (
-          <button key={c.uid} type="button" disabled={isPending} onClick={() => connect({ connector: c, chainId: appChain.id })}>
+          <button
+            key={c.uid}
+            type="button"
+            disabled={isPending}
+            onClick={() => connect({ connector: c, chainId: appChain.id })}
+          >
             connect {c.name}
           </button>
         ))}

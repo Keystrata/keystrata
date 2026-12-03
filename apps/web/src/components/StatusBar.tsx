@@ -9,7 +9,7 @@ export function useStatus() {
 export function StatusBar() {
   const { data, isError } = useStatus();
   return (
-    <div className="row muted" role="status" aria-live="polite">
+    <div className={`statusbar${isError ? " statusbar--down" : ""}`} role="status" aria-live="polite">
       {isError ? (
         <span>network unreachable</span>
       ) : (

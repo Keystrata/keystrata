@@ -5,8 +5,10 @@ import { Providers } from "./providers";
 import "./theme.css";
 
 export const metadata: Metadata = {
-  title: "Private inference network",
-  description: "Anonymous AI inference served by volunteer GPUs. Nothing you type is stored.",
+  title: "Mirrowen: anonymous AI chat on volunteer GPUs",
+  description:
+    "Anonymous AI chat, code, images and video served by volunteer GPUs. Nothing you type is stored.",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

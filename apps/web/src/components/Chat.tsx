@@ -34,9 +34,9 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
     setMsgs([...history, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
-    const messages = (mode === "code" ? [{ role: "system" as const, content: CODE_SYSTEM }, ...history] : history).map(
-      ({ role, content }) => ({ role, content }),
-    );
+    const messages = (
+      mode === "code" ? [{ role: "system" as const, content: CODE_SYSTEM }, ...history] : history
+    ).map(({ role, content }) => ({ role, content }));
     ctrl.current = stream("/chat", { model, messages }, (ev) => {
       if (ev.event === "token")
         setMsgs((m) => {
@@ -45,7 +45,14 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
           return c;
         });
       if (ev.event === "error")
-        setMsgs((m) => [...m.slice(0, -1), { role: "assistant", content: `error: ${ev.data.message}${ev.data.refunded ? " (credits returned)" : ""}`, error: true }]);
+        setMsgs((m) => [
+          ...m.slice(0, -1),
+          {
+            role: "assistant",
+            content: `error: ${ev.data.message}${ev.data.refunded ? " (credits returned)" : ""}`,
+            error: true,
+          },
+        ]);
       if (ev.event === "done" || ev.event === "error") {
         setBusy(false);
         void qc.invalidateQueries({ queryKey: ["status"] });
@@ -54,8 +61,8 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
   }
 
   return (
-    <section className="panel" aria-label={mode === "code" ? "Code assistant" : "Chat"}>
-      <div className="row">
+    <section className="panel chat" aria-label={mode === "code" ? "Code assistant" : "Chat"}>
+      <div className="row chat__bar">
         <label>
           model{" "}
           <select value={model} onChange={(e) => setModel(e.target.value)} disabled={models.length === 0}>
@@ -69,18 +76,40 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
           wipe conversation
         </button>
       </div>
-      <div aria-live="polite">
+      <div className="chat__thread" aria-live="polite">
+        {msgs.length === 0 && (
+          <div className="chat__empty">
+            <strong>{mode === "code" ? "Ask for code" : "Ask anything"}</strong>
+            <span>
+              {mode === "code"
+                ? "Answers come back in fenced code blocks."
+                : "One volunteer worker answers. Nothing is stored."}
+            </span>
+          </div>
+        )}
         {msgs.map((m, i) => (
           <div key={i} className={`msg msg--${m.role}${m.error ? " msg--error" : ""}`}>
             {m.content || (busy && i === msgs.length - 1 ? "…" : "")}
           </div>
         ))}
       </div>
-      <form onSubmit={send}>
+      <form className="chat__composer" onSubmit={send}>
         <label htmlFor="prompt" className="muted">
           Your prompt is sent to one anonymous worker and never stored.
         </label>
-        <textarea id="prompt" value={input} maxLength={limits.promptMaxChars} onChange={(e) => setInput(e.target.value)} />
+        <textarea
+          id="prompt"
+          value={input}
+          placeholder={mode === "code" ? "Describe the code you need" : "Write a prompt"}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+          maxLength={limits.promptMaxChars}
+          onChange={(e) => setInput(e.target.value)}
+        />
         <div className="row">
           <button type="submit" disabled={busy || !model}>
             send

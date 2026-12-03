@@ -21,3 +21,6 @@ apps/indexer/generated/
 tests/e2e/test-results/
 tests/e2e/playwright-report/
 *.tsbuildinfo
+
+# design-kit check output (Chrome profiles, shots, reports)
+.taste-skill/

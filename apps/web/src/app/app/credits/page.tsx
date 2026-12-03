@@ -45,42 +45,82 @@ export default function CreditsPage() {
   }
 
   return (
-    <section className="panel" aria-label="Buy credits">
-      <h2>Buy credits</h2>
-      <p className="muted">
-        1 credit = ${pricing.creditMicroUsd / 1e6}. {pricing.workerBps / 100}% of every payment goes to workers, {pricing.burnBps / 100}% to the
-        buy-back-and-burn reserve, split on-chain by the vault contract.
-      </p>
-      <Wallet />
-      <p className="mono muted">deposit account id: {intent.data?.accountId ?? "…"}</p>
-      <label>
-        amount ({stableSymbol}){" "}
-        <input inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} />
-      </label>{" "}
-      <span>= {credits} credits</span>
-      <div className="row">
-        {needsApprove ? (
-          <button
-            type="button"
-            disabled={!address || isPending || amount === 0n}
-            onClick={() => writeContract({ address: addresses.usdc, abi: erc20Abi, functionName: "approve", args: [addresses.vault, amount] })}
-          >
-            1. approve {stableSymbol}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={!address || isPending || !intent.data || amount === 0n}
-            onClick={() =>
-              writeContract({ address: addresses.vault, abi: vaultAbi, functionName: "depositUsdc", args: [intent.data!.accountId, amount] })
-            }
-          >
-            2. deposit
-          </button>
-        )}
+    <section className="stack" aria-label="Buy credits">
+      <div className="page-head">
+        <h1>Buy credits</h1>
+        <p>
+          Pay in {stableSymbol}; the vault contract splits every payment on-chain. Credits arrive after the
+          deposit is confirmed.
+        </p>
       </div>
-      {hash && <p className="mono">tx {hash} {receipt.isLoading ? "· confirming…" : receipt.isSuccess ? "· confirmed, credits appear shortly" : ""}</p>}
-      {error && <p className="msg--error">{error.message.split("\n")[0]}</p>}
+      <dl className="facts">
+        <div>
+          <dt>1 credit</dt>
+          <dd>${(pricing.creditMicroUsd / 1e6).toFixed(2)}</dd>
+        </div>
+        <div>
+          <dt>To workers</dt>
+          <dd>{pricing.workerBps / 100}%</dd>
+        </div>
+        <div>
+          <dt>Buy-back and burn</dt>
+          <dd>{pricing.burnBps / 100}%</dd>
+        </div>
+      </dl>
+      <div className="panel">
+        <h2>Deposit</h2>
+        <Wallet />
+        <p className="mono muted">deposit account id: {intent.data?.accountId ?? "…"}</p>
+        <label>
+          amount ({stableSymbol}){" "}
+          <input inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} />
+        </label>{" "}
+        <span>= {credits} credits</span>
+        <div className="row">
+          {needsApprove ? (
+            <button
+              type="button"
+              disabled={!address || isPending || amount === 0n}
+              onClick={() =>
+                writeContract({
+                  address: addresses.usdc,
+                  abi: erc20Abi,
+                  functionName: "approve",
+                  args: [addresses.vault, amount],
+                })
+              }
+            >
+              1. approve {stableSymbol}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!address || isPending || !intent.data || amount === 0n}
+              onClick={() =>
+                writeContract({
+                  address: addresses.vault,
+                  abi: vaultAbi,
+                  functionName: "depositUsdc",
+                  args: [intent.data!.accountId, amount],
+                })
+              }
+            >
+              2. deposit
+            </button>
+          )}
+        </div>
+        {hash && (
+          <p className="mono">
+            tx {hash}{" "}
+            {receipt.isLoading
+              ? "· confirming…"
+              : receipt.isSuccess
+                ? "· confirmed, credits appear shortly"
+                : ""}
+          </p>
+        )}
+        {error && <p className="msg--error">{error.message.split("\n")[0]}</p>}
+      </div>
     </section>
   );
 }

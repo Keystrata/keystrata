@@ -40,20 +40,34 @@ export function Generate({ kind }: { kind: "image" | "video" }) {
     if (!text || !model || busy) return;
     setResults((r) => [...r, { prompt: text }]);
     setBusy(true);
-    stream("/generate", kind === "image" ? { kind, model, prompt: text } : { kind, model, prompt: text, seconds }, (ev) => {
-      if (ev.event === "progress") patch({ pct: ev.data.pct });
-      if (ev.event === "image" || ev.event === "video") patch({ b64: ev.data.b64 });
-      if (ev.event === "error") patch({ error: `${ev.data.message}${ev.data.refunded ? " (credits returned)" : ""}` });
-      if (ev.event === "done" || ev.event === "error") {
-        setBusy(false);
-        void qc.invalidateQueries({ queryKey: ["status"] });
-      }
-    });
+    stream(
+      "/generate",
+      kind === "image" ? { kind, model, prompt: text } : { kind, model, prompt: text, seconds },
+      (ev) => {
+        if (ev.event === "progress") patch({ pct: ev.data.pct });
+        if (ev.event === "image" || ev.event === "video") patch({ b64: ev.data.b64 });
+        if (ev.event === "error")
+          patch({ error: `${ev.data.message}${ev.data.refunded ? " (credits returned)" : ""}` });
+        if (ev.event === "done" || ev.event === "error") {
+          setBusy(false);
+          void qc.invalidateQueries({ queryKey: ["status"] });
+        }
+      },
+    );
   }
 
   return (
-    <section className="panel" aria-label={kind}>
-      <form onSubmit={submit}>
+    <section className="stack" aria-label={kind}>
+      <div className="page-head">
+        <h1>{kind === "image" ? "Image" : "Video"}</h1>
+        <p>
+          {kind === "image"
+            ? "One picture from an open model on a volunteer GPU."
+            : "A clip of 5 to 10 seconds from an open model."}{" "}
+          Failed jobs are refunded.
+        </p>
+      </div>
+      <form onSubmit={submit} className="panel">
         <div className="row">
           <label>
             model{" "}
@@ -76,27 +90,37 @@ export function Generate({ kind }: { kind: "image" | "video" }) {
               </select>
             </label>
           )}
-          <span className="muted">{cost} credits</span>
+          <span className="cost">{cost} credits</span>
         </div>
-        <textarea aria-label="prompt" value={prompt} maxLength={limits.promptMaxChars} onChange={(e) => setPrompt(e.target.value)} />
+        <textarea
+          aria-label="prompt"
+          placeholder={kind === "image" ? "Describe the picture" : "Describe the clip"}
+          value={prompt}
+          maxLength={limits.promptMaxChars}
+          onChange={(e) => setPrompt(e.target.value)}
+        />
         <button type="submit" disabled={busy || !model}>
           generate
         </button>
       </form>
-      {results.map((r, i) => (
-        <figure key={i}>
-          {r.b64 ? (
-            kind === "image" ? (
-              <img src={`data:image/png;base64,${r.b64}`} alt={r.prompt} />
+      <div className="gen__results">
+        {results.map((r, i) => (
+          <figure key={i}>
+            {r.b64 ? (
+              kind === "image" ? (
+                <img src={`data:image/png;base64,${r.b64}`} alt={r.prompt} />
+              ) : (
+                <video src={`data:video/mp4;base64,${r.b64}`} controls />
+              )
             ) : (
-              <video src={`data:video/mp4;base64,${r.b64}`} controls />
-            )
-          ) : (
-            <p className={r.error ? "msg--error" : "muted"}>{r.error ?? `working… ${r.pct ? `${r.pct}%` : ""}`}</p>
-          )}
-          <figcaption className="muted">{r.prompt}</figcaption>
-        </figure>
-      ))}
+              <p className={r.error ? "msg--error" : "muted"}>
+                {r.error ?? `working… ${r.pct ? `${r.pct}%` : ""}`}
+              </p>
+            )}
+            <figcaption className="muted">{r.prompt}</figcaption>
+          </figure>
+        ))}
+      </div>
     </section>
   );
 }
