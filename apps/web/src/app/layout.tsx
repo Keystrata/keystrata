@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Miro: anonymous AI chat on volunteer GPUs",
   description:
     "Anonymous AI chat, code, images and video served by volunteer GPUs. Nothing you type is stored.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon.png" },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
