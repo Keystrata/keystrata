@@ -17,3 +17,6 @@ packages/contracts/lib/
 # ponder
 apps/indexer/.ponder/
 apps/indexer/generated/
+# playwright
+tests/e2e/test-results/
+tests/e2e/playwright-report/

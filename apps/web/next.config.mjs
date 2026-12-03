@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // e2e and local tools load the dev server via 127.0.0.1 rather than localhost
+  allowedDevOrigins: ["127.0.0.1"],
   reactStrictMode: true,
   transpilePackages: ["@wi/config", "@wi/protocol"],
   async headers() {

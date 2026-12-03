@@ -2,7 +2,9 @@
   "name": "web3-inference",
   "private": true,
   "packageManager": "pnpm@9.15.9",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
@@ -10,7 +12,8 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "contracts:test": "cd packages/contracts && forge test -vv",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "e2e": "pnpm --filter @wi/e2e e2e"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
