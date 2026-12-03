@@ -4,7 +4,7 @@ export default function Docs() {
   return (
     <main className="docs">
       <div className="docs__top">
-        <a href="/">Mirrowen</a>
+        <a href="/">Web3 Inference</a>
         <a href="/app/chat">Open the chat</a>
       </div>
       <h1>Docs</h1>

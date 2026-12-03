@@ -1,11 +1,37 @@
 {
   "name": "Mirrowen",
   "searches": [
-    { "query": "\"Ondelo\" AI", "searched": true, "result": "taken: Ondelo Pte Ltd, network services, Singapore" },
-    { "query": "\"Tessary\" AI", "searched": true, "result": "taken: Tessary, AI agent reliability platform" },
-    { "query": "\"Quorvel\"", "searched": true, "result": "taken: several businesses incl. an AI agent tool" },
-    { "query": "\"Pellix\" AI", "searched": true, "result": "taken: pellix.xyz game software" },
-    { "query": "\"Ulvaro\" AI OR software OR app", "searched": true, "result": "taken: PT Ulvaro Tech International" },
-    { "query": "\"Mirrowen\"", "searched": true, "result": "free for this trade: only a fantasy realm in Jeff Wheeler's novels; no AI or tech business" }
-  ]
+    {
+      "query": "\"Ondelo\" AI",
+      "searched": true,
+      "result": "taken: Ondelo Pte Ltd, network services, Singapore"
+    },
+    {
+      "query": "\"Tessary\" AI",
+      "searched": true,
+      "result": "taken: Tessary, AI agent reliability platform"
+    },
+    {
+      "query": "\"Quorvel\"",
+      "searched": true,
+      "result": "taken: several businesses incl. an AI agent tool"
+    },
+    {
+      "query": "\"Pellix\" AI",
+      "searched": true,
+      "result": "taken: pellix.xyz game software"
+    },
+    {
+      "query": "\"Ulvaro\" AI OR software OR app",
+      "searched": true,
+      "result": "taken: PT Ulvaro Tech International"
+    },
+    {
+      "query": "\"Mirrowen\"",
+      "searched": true,
+      "result": "free for this trade: only a fantasy realm in Jeff Wheeler's novels; no AI or tech business"
+    }
+  ],
+  "chosen": "Web3 Inference",
+  "note": "The client chose its own project name (web3-inference) over the coined Mirrowen."
 }
