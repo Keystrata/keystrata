@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+const Env = z.object({
+  PORT: z.coerce.number().default(4010),
+  HOST: z.string().default("127.0.0.1"),
+  /** HMAC secret for JWTs. Required outside tests/dev. */
+  JWT_SECRET: z.string().min(32).default("dev-only-secret-change-me-dev-only-secret"),
+  /** Comma-separated browser origins allowed for credentialed routes. */
+  CORS_ORIGINS: z.string().default("http://localhost:3000"),
+  /** SIWE domain and chain the coordinator accepts. */
+  SIWE_DOMAIN: z.string().default("localhost:3000"),
+  CHAIN_ID: z.coerce.number().default(31337),
+  RPC_URL: z.string().default("http://127.0.0.1:8545"),
+  /** Path to deployments/<chainId>.json; enables the deposit watcher when set. */
+  DEPLOYMENTS_FILE: z.string().optional(),
+  /** Dev only: accept `devWallet` from worker register messages without enrollment. */
+  DEV_AUTO_ENROLL: z
+    .string()
+    .optional()
+    .transform((v) => v === "1"),
+  LOG_LEVEL: z.string().default("info"),
+  NODE_ENV: z.string().default("development"),
+});
+export type Env = z.infer<typeof Env>;
+
+export function loadEnv(src: Record<string, string | undefined> = process.env): Env {
+  const env = Env.parse(src);
+  if (env.NODE_ENV === "production") {
+    if (env.JWT_SECRET.startsWith("dev-only")) throw new Error("JWT_SECRET must be set in production");
+    if (env.DEV_AUTO_ENROLL) throw new Error("DEV_AUTO_ENROLL is forbidden in production");
+  }
+  return env;
+}

@@ -36,10 +36,12 @@ export const WorkerMessage = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("register"),
     protocolVersion: z.number(),
-    pubkey: z.string(),
-    /** signature over `${challenge}` by the worker's secp256k1 key (EIP-191) */
-    signature: z.string(),
-    wallet: Address,
+    /** EVM address of the worker's own key (not the payout wallet) */
+    workerAddress: Address,
+    /** EIP-191 signature over registerChallengeText(challenge) by the worker key */
+    signature: z.string().regex(/^0x[a-fA-F0-9]+$/) as unknown as z.ZodType<`0x${string}`, z.ZodTypeDef, string>,
+    /** dev only: honored when the coordinator runs with DEV_AUTO_ENROLL=1 */
+    devWallet: Address.optional(),
     name: z.string().max(64),
     models: ModelSet,
     maxConcurrency: z.number().int().min(1).max(8).default(1),
@@ -66,5 +68,5 @@ export type WorkerMessage = z.infer<typeof WorkerMessage>;
 export const registerChallengeText = (challenge: string) => `web3-inference worker login\nchallenge: ${challenge}`;
 /** Message a worker signs when a job is done (non-repudiation). */
 export const doneText = (jobId: string, resultHash: string) => `job ${jobId} result ${resultHash}`;
-/** Message the wallet signs to bind a worker key (shown in browser after SIWE). */
-export const enrollText = (pubkey: string) => `bind worker key ${pubkey}`;
+/** sha256-free, deterministic result hash input: workers hash the concatenated output (hex keccak256). */
+export const RESULT_HASH_ALGO = "keccak256";

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { limits } from "@wi/config";
 
-export const Address = z.string().regex(/^0x[a-fA-F0-9]{40}$/, "invalid EVM address");
+export const Address = z
+  .string()
+  .regex(/^0x[a-fA-F0-9]{40}$/, "invalid EVM address") as unknown as z.ZodType<`0x${string}`, z.ZodTypeDef, string>;
 export const Hex32 = z.string().regex(/^0x[a-fA-F0-9]{64}$/);
 
 export const ChatMessage = z.object({
@@ -45,8 +47,9 @@ export type GenerateRequest = z.infer<typeof GenerateRequest>;
 
 export const SiweVerifyRequest = z.object({ message: z.string().max(4096), signature: z.string() });
 
+/** Bind a worker key (its EVM address) to the SIWE-authenticated wallet. */
 export const EnrollWorkerRequest = z.object({
-  workerPubkey: z.string().regex(/^0x[a-fA-F0-9]{66,130}$/),
+  workerAddress: Address,
   name: z.string().max(64).default("worker"),
 });
 
