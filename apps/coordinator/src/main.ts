@@ -9,6 +9,7 @@ import { migrate } from "./db/migrate.js";
 import type { Store } from "./store/types.js";
 import { buildApp } from "./app.js";
 import { DepositWatcher } from "./deposits.js";
+import { CanaryRunner } from "./canary.js";
 
 const env = loadEnv();
 const log = createLogger(env.LOG_LEVEL);
@@ -22,7 +23,12 @@ if (env.STORE === "pg") {
   store = new MemoryStore();
   log.warn("using in-memory store (not durable)");
 }
-const { app, payouts } = await buildApp({ env, store, log });
+const { app, payouts, dispatcher } = await buildApp({ env, store, log });
+
+if (env.CANARY_INTERVAL_MS > 0) {
+  new CanaryRunner(dispatcher, store, log).start(env.CANARY_INTERVAL_MS);
+  log.info({ intervalMs: env.CANARY_INTERVAL_MS }, "canary jobs enabled");
+}
 
 if (env.DEPLOYMENTS_FILE) {
   const d = JSON.parse(readFileSync(env.DEPLOYMENTS_FILE, "utf8")) as { vault: `0x${string}`; startBlock: number };

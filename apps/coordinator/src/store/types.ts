@@ -1,6 +1,6 @@
 /**
  * Persistence port. `MemoryStore` implements it for dev/tests; a Postgres implementation backed by
- * `db/schema.ts` (Drizzle) is the production adapter (pending: needs Docker for Testcontainers tests).
+ * `db/schema.ts` (`PgStore`, raw SQL) is the production adapter; `contract.ts` runs the same tests on both.
  *
  * IMPORTANT: no method accepts or stores prompt/response content. Only bookkeeping.
  */

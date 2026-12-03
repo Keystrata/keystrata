@@ -14,6 +14,8 @@ export interface WorkerConn {
   models: ModelSet;
   maxConcurrency: number;
   reputation: number;
+  /** set by the canary runner after repeated failed probes; excluded from paid jobs until a probe passes */
+  quarantined?: boolean;
   active: Set<string>;
   send(msg: ServerMessage): void;
 }
@@ -29,6 +31,13 @@ export interface JobInput {
 
 type Listener = (e: ClientEvent) => void;
 
+export interface ProbeResult {
+  ok: boolean;
+  reason?: string;
+  text: string;
+  media: string[];
+}
+
 interface LiveJob {
   id: string;
   input: JobInput;
@@ -37,6 +46,8 @@ interface LiveJob {
   produced: boolean;
   tokensOut: number;
   attempts: number;
+  /** unbilled known-answer probe: never stored, never charged, never requeued */
+  canary?: boolean;
   claimTimer?: NodeJS.Timeout;
   heartbeatTimer?: NodeJS.Timeout;
   deadlineTimer?: NodeJS.Timeout;
@@ -103,7 +114,7 @@ export class Dispatcher {
     for (const jobId of w.active) {
       const job = this.live.get(jobId);
       if (!job) continue;
-      if (!job.produced && job.attempts < 2) this.requeue(job);
+      if (!job.canary && !job.produced && job.attempts < 2) this.requeue(job);
       else void this.finish(job, "failed", "worker disconnected");
     }
     this.log.info({ worker: w.address }, "worker offline");
@@ -173,6 +184,7 @@ export class Dispatcher {
     let best: WorkerConn | null = null;
     for (const w of this.workers.values()) {
       if (w.active.size >= w.maxConcurrency) continue;
+      if (w.quarantined) continue;
       if (!w.models[kind].includes(model)) continue;
       if (!best || w.reputation > best.reputation || (w.reputation === best.reputation && w.active.size < best.active.size))
         best = w;
@@ -198,7 +210,7 @@ export class Dispatcher {
         : { prompt: job.input.payload.prompt, seconds: job.input.payload.seconds }),
     };
     w.send(msg);
-    void this.store.updateJob(job.id, { status: "assigned", workerAddress: w.address });
+    if (!job.canary) void this.store.updateJob(job.id, { status: "assigned", workerAddress: w.address });
     job.deadlineTimer = setTimeout(() => {
       w.send({ type: "cancel", jobId: job.id });
       void this.finish(job, "timed_out", "job exceeded its time limit");
@@ -215,6 +227,7 @@ export class Dispatcher {
       if (!w) return;
       w.send({ type: "cancel", jobId: job.id });
       w.active.delete(job.id);
+      if (job.canary) return void this.finish(job, "failed", "worker stalled");
       void this.store.adjustReputation(w.address, -0.05);
       if (!job.produced && job.attempts < 2) this.requeue(job);
       else void this.finish(job, "failed", "worker stalled");
@@ -232,7 +245,7 @@ export class Dispatcher {
         job.produced = true;
         job.tokensOut++;
         this.armHeartbeat(job);
-        if (job.tokensOut === 1) void this.store.updateJob(job.id, { status: "streaming" });
+        if (job.tokensOut === 1 && !job.canary) void this.store.updateJob(job.id, { status: "streaming" });
         job.listener({ event: "token", data: { text: msg.text } });
         break;
       case "progress":
@@ -258,6 +271,37 @@ export class Dispatcher {
     }
   }
 
+  /**
+   * Send an unbilled probe straight to one worker. On the wire it is an ordinary job, so a worker
+   * cannot single canaries out for special treatment. Resolves with what the worker produced.
+   */
+  probe(w: WorkerConn, kind: Kind, model: string, payload: JobInput["payload"]): Promise<ProbeResult> {
+    return new Promise((resolve) => {
+      if (!this.workers.has(w.connId) || w.active.size >= w.maxConcurrency)
+        return resolve({ ok: false, reason: "busy", text: "", media: [] });
+      let text = "";
+      const media: string[] = [];
+      const listener: Listener = (e) => {
+        if (e.event === "token") text += e.data.text;
+        else if (e.event === "image" || e.event === "video") { if (e.data.b64) media.push(e.data.b64); }
+        else if (e.event === "done") resolve({ ok: true, text, media });
+        else if (e.event === "error") resolve({ ok: false, reason: e.data.message, text, media });
+      };
+      const job: LiveJob = {
+        id: randomUUID(),
+        input: { accountId: "", kind, model, cost: 0, payload },
+        listener,
+        worker: null,
+        produced: false,
+        tokensOut: 0,
+        attempts: 1, // never requeued onto another worker
+        canary: true,
+      };
+      this.live.set(job.id, job);
+      this.assign(job, w);
+    });
+  }
+
   /** User-initiated cancel. Queued: full refund. Running: charged (worker already spent compute). */
   async cancel(jobId: string, accountId: string) {
     const job = this.live.get(jobId);
@@ -276,6 +320,14 @@ export class Dispatcher {
     this.clearTimers(job);
     this.queue = this.queue.filter((j) => j !== job);
     job.worker?.active.delete(job.id);
+    if (job.canary) {
+      // the canary runner scores the outcome; nothing is billed or persisted
+      if (status === "completed") job.listener({ event: "done", data: { jobId: job.id, costCredits: 0 } });
+      else job.listener({ event: "error", data: { message: reason ?? status, refunded: true } });
+      job.input.payload = {};
+      this.pump();
+      return;
+    }
     const n = (this.inFlightByAccount.get(job.input.accountId) ?? 1) - 1;
     if (n <= 0) this.inFlightByAccount.delete(job.input.accountId);
     else this.inFlightByAccount.set(job.input.accountId, n);
