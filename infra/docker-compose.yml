@@ -1,0 +1,45 @@
+# STATUS: written but NOT yet run. Docker Engine is unavailable on the dev machine (WSL2 not installed).
+# After `wsl --install` + Docker Desktop: `docker compose -f infra/docker-compose.yml up --build`
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: wi
+      POSTGRES_PASSWORD: wi-local-only
+      POSTGRES_DB: wi
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wi"]
+      interval: 5s
+      retries: 10
+
+  # Content channel Redis: persistence disabled so prompts can never hit disk.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["6379:6379"]
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["anvil", "--host", "0.0.0.0"]
+    ports: ["8545:8545"]
+
+  coordinator:
+    build: { context: .., dockerfile: infra/coordinator.Dockerfile }
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4010
+      RPC_URL: http://anvil:8545
+      CHAIN_ID: 31337
+      DEPLOYMENTS_FILE: /app/packages/contracts/deployments/31337.json
+      DEV_AUTO_ENROLL: "1"
+      CORS_ORIGINS: http://localhost:3000
+    ports: ["4010:4010"]
+    depends_on: [postgres, redis, anvil]
+
+  mock-worker:
+    build: { context: .., dockerfile: infra/worker.Dockerfile }
+    environment:
+      COORDINATOR_URL: ws://coordinator:4010/worker
+    command: ["--mock", "--dev-wallet", "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"]
+    depends_on: [coordinator]

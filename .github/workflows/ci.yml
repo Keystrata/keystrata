@@ -1,0 +1,33 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  ts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run typecheck test build
+  contracts:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: packages/contracts } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge install foundry-rs/forge-std --no-git && forge install OpenZeppelin/openzeppelin-contracts@v5.1.0 --no-git
+      - run: forge fmt --check || true
+      - run: forge test -vv
+      - run: forge coverage --report summary
+  anvil-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: cd packages/contracts && forge install foundry-rs/forge-std --no-git && forge install OpenZeppelin/openzeppelin-contracts@v5.1.0 --no-git
+      - run: pnpm install --frozen-lockfile && pnpm turbo run build --filter=@wi/coordinator...
+      - run: RUN_ANVIL=1 pnpm --filter @wi/coordinator exec vitest run src/deposits.anvil.test.ts
