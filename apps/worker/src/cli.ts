@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+import { a1111, mock, ollama, videoHttp, type Adapter } from "./adapters.js";
+import { loadIdentity } from "./identity.js";
+import { Worker } from "./worker.js";
+
+const argv = process.argv.slice(2);
+const flag = (name: string) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 ? argv[i + 1] : undefined;
+};
+const MOCK = argv.includes("--mock");
+
+// --mock must never reach a real network by accident
+const url = process.env.COORDINATOR_URL ?? (MOCK ? "ws://127.0.0.1:4010/worker" : undefined);
+if (!url) {
+  console.error("set COORDINATOR_URL (e.g. wss://api.example.com/worker)");
+  process.exit(1);
+}
+
+const adapters: Adapter[] = MOCK
+  ? [mock("chat"), mock("image"), mock("video")]
+  : [
+      ollama(process.env.OLLAMA_URL),
+      a1111(process.env.SD_URL),
+      videoHttp(process.env.VIDEO_API_URL ?? "", (process.env.VIDEO_MODELS ?? "").split(",").map((s) => s.trim()).filter(Boolean)),
+    ];
+
+const identity = loadIdentity();
+const devWallet = flag("dev-wallet") as `0x${string}` | undefined;
+
+console.log("inference worker — your idle machine answers strangers, then forgets.");
+console.log(`worker key: ${identity.address} (bind it to your payout wallet in the web app)`);
+
+const worker = new Worker({ url, identity, adapters, name: process.env.WORKER_NAME, devWallet });
+const models = await worker.detect();
+if (!MOCK && models.chat.length + models.image.length + models.video.length === 0) {
+  console.error("no backends found: install Ollama (`ollama pull llama3.2`) or start Stable Diffusion WebUI");
+  process.exit(1);
+}
+await worker.start();
+
+for (const sig of ["SIGINT", "SIGTERM"] as const)
+  process.on(sig, () => {
+    console.log("stopping…");
+    worker.stop();
+    process.exit(0);
+  });

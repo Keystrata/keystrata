@@ -70,6 +70,25 @@ importers:
         specifier: ^4.19.2
         version: 4.23.15
 
+  apps/worker:
+    dependencies:
+      '@wi/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      viem:
+        specifier: ^2.21.57
+        version: 2.58.8(typescript@5.9.3)(zod@3.25.76)
+      ws:
+        specifier: ^8.18.0
+        version: 8.23.1
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.5.13
+        version: 8.18.2
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
+
   packages/config: {}
 
   packages/contracts: {}
