@@ -1,0 +1,28 @@
+/*
+ * THEME LAYER — the only place visual styling lives. Replace this file wholesale with your own design.
+ * Components use semantic class names (.app-nav, .panel, .msg, .msg--user, …) and these tokens only.
+ */
+:root {
+  --bg: Canvas;
+  --fg: CanvasText;
+  --muted: GrayText;
+  --accent: LinkText;
+  --gap: 1rem;
+  --radius: 0;
+  --font: system-ui, sans-serif;
+  --mono: ui-monospace, monospace;
+}
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--fg); }
+.app { display: grid; grid-template-columns: 12rem 1fr; min-height: 100vh; }
+.app-nav { display: flex; flex-direction: column; gap: 0.5rem; padding: var(--gap); border-right: 1px solid var(--muted); }
+.app-main { padding: var(--gap); display: flex; flex-direction: column; gap: var(--gap); max-width: 60rem; }
+.panel { border: 1px solid var(--muted); padding: var(--gap); border-radius: var(--radius); }
+.row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.msg { white-space: pre-wrap; padding: 0.5rem 0; }
+.msg--user { font-weight: 600; }
+.msg--error { color: #b00; }
+.mono { font-family: var(--mono); word-break: break-all; }
+.muted { color: var(--muted); }
+textarea { width: 100%; min-height: 5rem; font: inherit; }
+img, video { max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
