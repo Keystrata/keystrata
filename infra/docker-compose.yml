@@ -63,6 +63,8 @@ services:
       DEPLOYMENTS_FILE: /deployments/31337.json
       DEV_AUTO_ENROLL: "1"
       CORS_ORIGINS: http://localhost:3000
+      # a web proxy on the host reaches this container via the Docker bridge gateway (local only)
+      TRUST_PROXY: 172.16.0.0/12
     volumes: ["../packages/contracts/deployments:/deployments:ro"]
     ports: ["4010:4010"]
     depends_on:

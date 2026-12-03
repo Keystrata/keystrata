@@ -198,3 +198,36 @@ describe("coordinator app", () => {
     expect(noAuth.status).toBe(401);
   });
 });
+
+describe("client IP and proxies", () => {
+  const spam = async (app: Awaited<ReturnType<typeof buildApp>>["app"], n: number, remoteAddress: string) => {
+    const codes: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const r = await app.inject({ method: "POST", url: "/v1/session", remoteAddress, headers: { "x-forwarded-for": `198.51.100.${i % 250}` } });
+      codes.push(r.statusCode);
+    }
+    return codes;
+  };
+
+  it("ignores X-Forwarded-For from an untrusted peer, so spoofing cannot dodge the per-IP limit", async () => {
+    const env = loadEnv({ NODE_ENV: "test", LOG_LEVEL: "silent", TRUST_PROXY: "10.0.0.1" });
+    const { app } = await buildApp({ env, store: new MemoryStore(), log: createLogger("silent") });
+    const codes = await spam(app, 70, "203.0.113.9");
+    expect(codes.filter((c) => c === 429).length).toBeGreaterThan(0);
+    await app.close();
+  });
+
+  it("honours X-Forwarded-For from a trusted proxy, so users behind it do not share one limit", async () => {
+    const env = loadEnv({ NODE_ENV: "test", LOG_LEVEL: "silent", TRUST_PROXY: "10.0.0.1" });
+    const { app } = await buildApp({ env, store: new MemoryStore(), log: createLogger("silent") });
+    const codes = await spam(app, 70, "10.0.0.1");
+    expect(codes.every((c) => c === 200)).toBe(true);
+    await app.close();
+  });
+
+  it("refuses TRUST_PROXY=true in production", () => {
+    expect(() =>
+      loadEnv({ NODE_ENV: "production", STORE: "pg", DATABASE_URL: "postgres://x", JWT_SECRET: "x".repeat(40), TRUST_PROXY: "true" }),
+    ).toThrow(/TRUST_PROXY/);
+  });
+});

@@ -5,7 +5,7 @@ import { limits, priceFor, pricing } from "@wi/config";
 import { ChatRequest, EnrollWorkerRequest, GenerateRequest, SiweVerifyRequest, type ClientEvent } from "@wi/protocol";
 import type { Logger } from "pino";
 import type { z, ZodTypeAny } from "zod";
-import type { Env } from "./env.js";
+import { trustProxyOption, type Env } from "./env.js";
 import type { Account, Store } from "./store/types.js";
 import { Dispatcher, HttpError } from "./dispatcher.js";
 import { attachWorkerSocket } from "./hub.js";
@@ -26,7 +26,7 @@ export async function buildApp({ env, store, log, siwe: siweOverride }: AppDeps)
   const app = Fastify({
     loggerInstance: log,
     bodyLimit: 256 * 1024,
-    trustProxy: true,
+    trustProxy: trustProxyOption(env.TRUST_PROXY),
   });
   const dispatcher = new Dispatcher(store, log);
   const siwe = siweOverride ?? new SiweAuth(store, env.JWT_SECRET, env.SIWE_DOMAIN, env.CHAIN_ID);

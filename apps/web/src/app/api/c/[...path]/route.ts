@@ -9,11 +9,21 @@ const UPSTREAM = process.env.COORDINATOR_URL ?? "http://127.0.0.1:4010";
 const COOKIE = "wi_session";
 const ALLOWED = /^v1\/(status|pricing|credits|chat|generate|jobs\/[0-9a-f-]+\/cancel|deposit\/intent|auth\/nonce|auth\/verify|workers\/enroll|workers\/me|workers\/me\/claim)$/;
 
-async function ensureSession(): Promise<string> {
+/**
+ * The client IP for the coordinator's per-IP limits. Takes the LAST X-Forwarded-For hop: the one added
+ * by the server or load balancer directly in front of this app. Earlier hops are client-supplied and
+ * spoofable. The coordinator only honours this header from addresses in its TRUST_PROXY list.
+ */
+function clientIp(req: NextRequest): string | undefined {
+  const hops = req.headers.get("x-forwarded-for")?.split(",").map((h) => h.trim()).filter(Boolean);
+  return hops?.at(-1);
+}
+
+async function ensureSession(ip: string | undefined): Promise<string> {
   const jar = await cookies();
   const existing = jar.get(COOKIE)?.value;
   if (existing) return existing;
-  const r = await fetch(`${UPSTREAM}/v1/session`, { method: "POST" });
+  const r = await fetch(`${UPSTREAM}/v1/session`, { method: "POST", headers: ip ? { "x-forwarded-for": ip } : {} });
   if (!r.ok) throw new Error("coordinator unavailable");
   const { session } = (await r.json()) as { session: string };
   jar.set(COOKIE, session, {
@@ -29,8 +39,10 @@ async function ensureSession(): Promise<string> {
 async function forward(req: NextRequest, path: string[]) {
   const p = path.join("/");
   if (!ALLOWED.test(p)) return Response.json({ title: "not found", status: 404 }, { status: 404 });
-  const session = await ensureSession();
+  const ip = clientIp(req);
+  const session = await ensureSession(ip);
   const headers: Record<string, string> = { "x-session": session };
+  if (ip) headers["x-forwarded-for"] = ip;
   const ct = req.headers.get("content-type");
   if (ct) headers["content-type"] = ct;
   const auth = req.headers.get("authorization");

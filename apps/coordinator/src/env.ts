@@ -21,6 +21,13 @@ const Env = z.object({
   /** memory (dev/tests) | pg (needs DATABASE_URL) */
   STORE: z.enum(["memory", "pg"]).default("memory"),
   DATABASE_URL: z.string().optional(),
+  /**
+   * Which peers may set X-Forwarded-For (per-IP rate limits key on the client IP it carries).
+   * "loopback" (default) trusts only local processes such as the bundled web proxy; set the load
+   * balancer / web server addresses as a comma-separated IP or CIDR list in production. "true" trusts
+   * everyone, which lets any client pick its own IP: refused in production.
+   */
+  TRUST_PROXY: z.string().default("loopback"),
   /** canary probes: interval in ms, 0 disables */
   CANARY_INTERVAL_MS: z.coerce.number().default(0),
   LOG_LEVEL: z.string().default("info"),
@@ -28,12 +35,21 @@ const Env = z.object({
 });
 export type Env = z.infer<typeof Env>;
 
+/** Fastify trustProxy value for TRUST_PROXY. */
+export function trustProxyOption(v: string): boolean | string[] {
+  const s = v.trim();
+  if (s === "true") return true;
+  if (s === "" || s === "false") return false;
+  return s.split(",").map((x) => x.trim()).filter(Boolean);
+}
+
 export function loadEnv(src: Record<string, string | undefined> = process.env): Env {
   const env = Env.parse(src);
   if (env.NODE_ENV === "production") {
     if (env.JWT_SECRET.startsWith("dev-only")) throw new Error("JWT_SECRET must be set in production");
     if (env.DEV_AUTO_ENROLL) throw new Error("DEV_AUTO_ENROLL is forbidden in production");
     if (env.STORE !== "pg") throw new Error("production requires STORE=pg");
+    if (env.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY=true is forbidden in production; list the proxy addresses");
   }
   if (env.STORE === "pg" && !env.DATABASE_URL) throw new Error("STORE=pg requires DATABASE_URL");
   return env;
