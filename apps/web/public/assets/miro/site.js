@@ -202,7 +202,61 @@ function makeWave(cv) {
   };
 }
 
+// the worker network behind a section: a quiet grid of machines; some take a prompt (a lavender pulse),
+// and a dot travels to them from the hub, the way the coordinator routes each prompt to one machine
+function makeNet(cv, opts = {}) {
+  if (!cv) return () => {};
+  const gap = opts.gap || 34, hubX = opts.hubX ?? .66, hubY = opts.hubY ?? .48;
+  let s = opts.seed || 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  let nodes = [], cols = 0, rows = 0, routes = [], next = 0;
+  visIO.observe(cv);
+  return (time, scroll) => {
+    if (visible.get(cv) === false) return;
+    const { w, h, dpr, ctx } = fit(cv), g = gap * dpr;
+    const c = Math.ceil(w / g) + 1, r = Math.ceil(h / g) + 1;
+    if (c !== cols || r !== rows) {
+      cols = c; rows = r; nodes = [];
+      for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) nodes.push({ i, j, ph: rnd() * 6.28, on: rnd() < .06 });
+      routes = [];
+    }
+    ctx.clearRect(0, 0, w, h);
+    const hx = w * hubX, hy = h * hubY, rad = Math.max(w, h) * .62, off = (scroll * .04 * dpr) % g;
+    const fall = (x, y) => Math.max(0, 1 - Math.hypot((x - hx) / rad, (y - hy) / (rad * .8)));
+    for (const n of nodes) {
+      const x = n.i * g, y = n.j * g - off, f = fall(x, y);
+      if (f <= 0) continue;
+      if (n.on) {
+        const p = (Math.sin(time * .0016 + n.ph) + 1) / 2;
+        ctx.fillStyle = `rgba(142,124,246,${(.25 + p * .55) * f})`;
+        ctx.beginPath(); ctx.arc(x, y, (1.6 + p * 1.2) * dpr, 0, 6.29); ctx.fill();
+        ctx.strokeStyle = `rgba(142,124,246,${(1 - p) * .35 * f})`; ctx.lineWidth = dpr;
+        ctx.beginPath(); ctx.arc(x, y, (3 + p * 9) * dpr, 0, 6.29); ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgba(20,20,40,${.13 * f})`;
+        ctx.fillRect(x - .7 * dpr, y - .7 * dpr, 1.4 * dpr, 1.4 * dpr);
+      }
+    }
+    if (time > next && !reduce) {
+      const lit = nodes.filter((n) => n.on && fall(n.i * g, n.j * g - off) > .25);
+      if (lit.length) routes.push({ n: lit[Math.floor(rnd() * lit.length)], t0: time });
+      next = time + 700 + rnd() * 900;
+    }
+    routes = routes.filter((rt) => time - rt.t0 < 1800);
+    for (const rt of routes) {
+      const k = (time - rt.t0) / 1400, x = rt.n.i * g, y = rt.n.j * g - off, a = Math.min(1, 1.8 - k);
+      // an L-shaped path, like a trace on a board
+      const mx = x, my = hy, len1 = Math.abs(mx - hx), len2 = Math.abs(y - my), L = len1 + len2, d = Math.min(1, k) * L;
+      ctx.strokeStyle = `rgba(142,124,246,${.22 * a})`; ctx.lineWidth = dpr;
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(mx, my); ctx.lineTo(x, y); ctx.stroke();
+      const px = d < len1 ? hx + Math.sign(mx - hx) * d : mx, py = d < len1 ? hy : my + Math.sign(y - my) * (d - len1);
+      ctx.fillStyle = `rgba(110,90,240,${a})`;
+      ctx.beginPath(); ctx.arc(px, py, 2.4 * dpr, 0, 6.29); ctx.fill();
+    }
+  };
+}
+
 const draws = [
+  ...$$('[data-net]').map((cv, i) => makeNet(cv, { seed: 11 + i * 7, hubX: Number(cv.dataset.hubX ?? .66), hubY: Number(cv.dataset.hubY ?? .48) })),
   makeHelix($('[data-helix]'), { n: 1500, dust: 260, ax: .64, axNarrow: .78, scale: 1, turns: 2.3, tilt: .1 }),
   makeHelix($('[data-mini-helix]'), { n: 700, dust: 90, ax: .7, axNarrow: .7, scale: .9, turns: 1.6, tilt: .25 }),
   makeGpu($('[data-gpu]')),
