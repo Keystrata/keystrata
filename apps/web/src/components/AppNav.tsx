@@ -51,7 +51,7 @@ export function AppNav() {
     <nav className="app-nav" aria-label="App">
       {/* a plain link: the landing page is static HTML outside the React app */}
       <a className="app-nav__logo" href="/">
-        Web3 Inference
+        Miro
       </a>
       {GROUPS.map((g) => (
         <div key={g.label} className="app-nav__group">
