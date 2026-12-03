@@ -4,7 +4,9 @@ export default function Docs() {
   return (
     <main className="docs">
       <div className="docs__top">
-        <a href="/">Miro</a>
+        <a href="/" className="docs__brand">
+          Miro
+        </a>
         <a href="/app/chat">Open the chat</a>
       </div>
       <h1>Docs</h1>

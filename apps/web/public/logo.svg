@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Miro">
+  <circle cx="50" cy="50" r="48" fill="#111111"/>
+  <path d="M14 47 C 30 46 47 27 57 18 C 63 13 68 18 62 27 L 35 69 C 31 76 37 80 41 74 L 50 59 C 53 53 57 55 57 61 L 60 70 C 61 77 68 78 72 72 L 84 55"
+        fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
