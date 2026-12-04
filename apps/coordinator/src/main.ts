@@ -17,6 +17,10 @@ const log = createLogger(env.LOG_LEVEL);
 let store: Store;
 if (env.STORE === "pg") {
   const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 20 });
+  // An idle client dropped by the server (Postgres restart, failover) emits 'error' on the pool; without a
+  // listener Node treats it as uncaught and the whole coordinator exits. The pool discards that client and
+  // opens a new one on the next query, so logging is enough.
+  pool.on("error", (err) => log.warn({ err: err.message }, "postgres dropped an idle connection"));
   await migrate(pool);
   store = new PgStore(pool);
   log.info("using postgres store");
