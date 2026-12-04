@@ -69,7 +69,14 @@ describe("coordinator app", () => {
   beforeEach(async () => {
     store = new MemoryStore();
     const env = loadEnv({ DEV_AUTO_ENROLL: "1", NODE_ENV: "test", LOG_LEVEL: "silent", SIWE_DOMAIN: "localhost:3000" });
-    const { app } = await buildApp({ env, store, log: createLogger("silent") });
+    // a stand-in for the chain: WALLET has withdrawn 0.05 USDC once
+    const claims = {
+      withdrawals: async (w: string) =>
+        w.toLowerCase() === WALLET.address.toLowerCase()
+          ? [{ txHash: "0xabc" as const, epoch: 1, amountMicro: 50_000n, block: 7n, at: Date.parse("2026-12-04T08:00:00Z") }]
+          : [],
+    };
+    const { app } = await buildApp({ env, store, log: createLogger("silent"), claims });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const addr = app.server.address() as { port: number };
     base = `http://127.0.0.1:${addr.port}`;
@@ -203,6 +210,15 @@ describe("coordinator app", () => {
 
     const noAuth = await fetch(`${base}/v1/workers/me`);
     expect(noAuth.status).toBe(401);
+
+    // earnings history: 14 days ending today, served jobs, and withdrawals read from the chain
+    const h = await (await fetch(`${base}/v1/workers/me/history`, { headers: { authorization: `Bearer ${token}` } })).json();
+    expect(h.daily).toHaveLength(14);
+    expect(h.today.day).toBe(new Date().toISOString().slice(0, 10));
+    expect(h.withdrawals).toEqual([{ txHash: "0xabc", epoch: 1, amountMicroUsdc: "50000", at: Date.parse("2026-12-04T08:00:00Z") }]);
+    expect(h.withdrawnMicroUsdc).toBe("50000");
+    expect(BigInt(h.balanceMicroUsdc)).toBe(BigInt(h.earnedMicroUsdc) - 50_000n);
+    expect((await fetch(`${base}/v1/workers/me/history`)).status).toBe(401);
   });
 });
 

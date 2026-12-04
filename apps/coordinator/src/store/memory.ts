@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pricing } from "@wi/config";
-import type { Account, Balance, HoldResult, JobMeta, Store, WorkerBinding } from "./types.js";
+import type { Account, Balance, HoldResult, JobMeta, Store, WorkerBinding, WorkerHistory } from "./types.js";
 
 interface BalanceRow {
   free: number;
@@ -178,6 +178,24 @@ export class MemoryStore implements Store {
   }
   async earningsOf(wallet: string) {
     return (await this.cumulativeEarnings()).get(wallet.toLowerCase()) ?? 0n;
+  }
+  async workerHistory(wallet: string, opts: { sinceMs: number; limit: number }): Promise<WorkerHistory> {
+    const w = wallet.toLowerCase();
+    const mine = new Set([...this.workers.values()].filter((b) => b.wallet.toLowerCase() === w).map((b) => b.workerAddress.toLowerCase()));
+    const served = [...this.jobs.values()]
+      .filter((j) => j.status === "completed" && j.finishedAt !== null && j.workerAddress && mine.has(j.workerAddress.toLowerCase()))
+      .map((j) => ({ id: j.id, kind: j.kind, model: j.model, finishedAt: j.finishedAt!, earnedMicro: this.accruals.get(j.id)?.amount ?? 0n }))
+      .sort((a, b) => b.finishedAt - a.finishedAt);
+    const days = new Map<string, { day: string; jobs: number; earnedMicro: bigint }>();
+    for (const j of served) {
+      if (j.finishedAt < opts.sinceMs) continue;
+      const day = new Date(j.finishedAt).toISOString().slice(0, 10);
+      const d = days.get(day) ?? { day, jobs: 0, earnedMicro: 0n };
+      d.jobs++;
+      d.earnedMicro += j.earnedMicro;
+      days.set(day, d);
+    }
+    return { jobs: served.slice(0, opts.limit), daily: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)) };
   }
 
   async putNonce(n: string, ttlMs: number) {

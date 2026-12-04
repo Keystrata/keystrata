@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { encodePacked, keccak256 } from "viem";
 import { pricing } from "@wi/config";
-import type { Account, Balance, HoldResult, JobMeta, Store, WorkerBinding } from "./types.js";
+import type { Account, Balance, HoldResult, JobMeta, Store, WorkerBinding, WorkerHistory } from "./types.js";
 
 type Q = pg.Pool | pg.PoolClient;
 
@@ -228,6 +228,33 @@ export class PgStore implements Store {
   async cumulativeEarnings() {
     const { rows } = await this.pool.query(`SELECT wallet, sum(amount_micro_usdc)::text AS total FROM earnings_accruals GROUP BY wallet`);
     return new Map(rows.map((r) => [r.wallet as string, BigInt(r.total as string)]));
+  }
+  async workerHistory(wallet: string, opts: { sinceMs: number; limit: number }): Promise<WorkerHistory> {
+    const w = wallet.toLowerCase();
+    const served = `FROM jobs j JOIN workers wk ON lower(wk.worker_address) = lower(j.worker_address)
+      LEFT JOIN earnings_accruals e ON e.job_id = j.id
+      WHERE wk.wallet = $1 AND j.status = 'completed' AND j.finished_at IS NOT NULL`;
+    const jobs = await this.pool.query(
+      `SELECT j.id, j.kind, j.model, j.finished_at, coalesce(e.amount_micro_usdc, 0)::text AS earned ${served}
+       ORDER BY j.finished_at DESC LIMIT $2`,
+      [w, opts.limit],
+    );
+    const daily = await this.pool.query(
+      `SELECT to_char(j.finished_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::int AS n,
+              coalesce(sum(e.amount_micro_usdc), 0)::text AS earned ${served} AND j.finished_at >= to_timestamp($2 / 1000.0)
+       GROUP BY 1 ORDER BY 1`,
+      [w, opts.sinceMs],
+    );
+    return {
+      jobs: jobs.rows.map((r) => ({
+        id: r.id as string,
+        kind: r.kind as JobMeta["kind"],
+        model: r.model as string,
+        finishedAt: new Date(r.finished_at as string).getTime(),
+        earnedMicro: BigInt(r.earned as string),
+      })),
+      daily: daily.rows.map((r) => ({ day: r.day as string, jobs: r.n as number, earnedMicro: BigInt(r.earned as string) })),
+    };
   }
   async earningsOf(wallet: string) {
     const { rows } = await this.pool.query(`SELECT coalesce(sum(amount_micro_usdc),0)::text AS t FROM earnings_accruals WHERE wallet=$1`, [wallet.toLowerCase()]);

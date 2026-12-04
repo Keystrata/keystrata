@@ -37,6 +37,22 @@ export interface JobMeta {
   finishedAt: number | null;
 }
 
+export interface ServedJob {
+  id: string;
+  kind: JobMeta["kind"];
+  model: string;
+  finishedAt: number;
+  /** micro-USDC this job accrued to the wallet; 0 when it was paid with free credits */
+  earnedMicro: bigint;
+}
+
+export interface WorkerHistory {
+  /** newest first, at most `limit` */
+  jobs: ServedJob[];
+  /** one row per UTC day (YYYY-MM-DD) that had completed jobs, since `sinceMs` */
+  daily: { day: string; jobs: number; earnedMicro: bigint }[];
+}
+
 export interface WorkerBinding {
   workerAddress: `0x${string}`;
   wallet: `0x${string}`;
@@ -80,6 +96,8 @@ export interface Store {
   accrue(wallet: string, jobId: string, microUsdc: bigint): Promise<void>;
   cumulativeEarnings(): Promise<Map<string, bigint>>;
   earningsOf(wallet: string): Promise<bigint>;
+  /** Completed jobs served by the workers bound to `wallet` and their accrued earnings. */
+  workerHistory(wallet: string, opts: { sinceMs: number; limit: number }): Promise<WorkerHistory>;
 
   putNonce(nonce: string, ttlMs: number): Promise<void>;
   /** true if the nonce existed and was unexpired; deletes it either way */

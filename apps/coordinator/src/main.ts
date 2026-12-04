@@ -10,6 +10,7 @@ import type { Store } from "./store/types.js";
 import { buildApp } from "./app.js";
 import { DepositWatcher } from "./deposits.js";
 import { CanaryRunner } from "./canary.js";
+import { ClaimReader } from "./claims.js";
 
 const env = loadEnv();
 const log = createLogger(env.LOG_LEVEL);
@@ -23,20 +24,21 @@ if (env.STORE === "pg") {
   store = new MemoryStore();
   log.warn("using in-memory store (not durable)");
 }
-const { app, payouts, dispatcher } = await buildApp({ env, store, log });
+type Deployments = { chainId: number; vault: `0x${string}`; usdc: `0x${string}`; distributor?: `0x${string}`; startBlock: number };
+const deployments: Deployments | null = env.DEPLOYMENTS_FILE ? (JSON.parse(readFileSync(env.DEPLOYMENTS_FILE, "utf8")) as Deployments) : null;
+// worker withdrawals are read from the distributor's Claimed events
+const claims = deployments?.distributor
+  ? new ClaimReader({ rpcUrl: env.RPC_URL, distributor: deployments.distributor, startBlock: BigInt(deployments.startBlock) })
+  : undefined;
+const { app, payouts, dispatcher } = await buildApp({ env, store, log, claims });
 
 if (env.CANARY_INTERVAL_MS > 0) {
   new CanaryRunner(dispatcher, store, log).start(env.CANARY_INTERVAL_MS);
   log.info({ intervalMs: env.CANARY_INTERVAL_MS }, "canary jobs enabled");
 }
 
-if (env.DEPLOYMENTS_FILE) {
-  const d = JSON.parse(readFileSync(env.DEPLOYMENTS_FILE, "utf8")) as {
-    chainId: number;
-    vault: `0x${string}`;
-    usdc: `0x${string}`;
-    startBlock: number;
-  };
+if (deployments) {
+  const d = deployments;
   const chain = chainById(env.CHAIN_ID);
   if (d.chainId !== chain.chainId) throw new Error(`${env.DEPLOYMENTS_FILE} is for chain ${d.chainId}, CHAIN_ID is ${chain.chainId}`);
   const pinned = chain.stablecoin.address;

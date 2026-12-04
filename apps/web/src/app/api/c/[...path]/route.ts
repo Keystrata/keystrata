@@ -9,7 +9,7 @@ const UPSTREAM = process.env.COORDINATOR_URL ?? "http://127.0.0.1:4010";
 const COOKIE = "wi_session";
 /** Reads that return the same public data to anyone, so they are relayed without a session. */
 const PUBLIC = /^v1\/(status|pricing)$/;
-const ALLOWED = /^v1\/(status|pricing|credits|chat|generate|jobs\/[0-9a-f-]+\/cancel|deposit\/intent|auth\/nonce|auth\/verify|workers\/enroll|workers\/me|workers\/me\/claim)$/;
+const ALLOWED = /^v1\/(status|pricing|credits|chat|generate|jobs\/[0-9a-f-]+\/cancel|deposit\/intent|auth\/nonce|auth\/verify|workers\/enroll|workers\/me|workers\/me\/claim|workers\/me\/history)$/;
 
 /**
  * The client IP for the coordinator's per-IP limits. Takes the LAST X-Forwarded-For hop: the one added

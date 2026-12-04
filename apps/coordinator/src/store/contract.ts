@@ -1,6 +1,7 @@
 /** Behavioural contract every Store implementation must satisfy. Run by memory.test.ts and pg.int.test.ts. */
 import { expect, it } from "vitest";
 import { createSecretAccount } from "../auth.js";
+import type { JobMeta } from "./types.js";
 import type { Store } from "./types.js";
 
 const D1 = "2026-12-03";
@@ -65,6 +66,32 @@ export function storeContract(make: () => Promise<Store> | Store) {
     expect(j?.status).toBe("completed");
     expect(j?.tokensOut).toBe(9);
     expect(await s.countJobs()).toBeGreaterThanOrEqual(1);
+  });
+
+  it("reports a wallet's served jobs and daily earnings", async () => {
+    const s = await make();
+    const { account } = await createSecretAccount(s, "session");
+    const worker = "0x00000000000000000000000000000000000000aa" as const;
+    const other = "0x00000000000000000000000000000000000000bb" as const;
+    await s.bindWorker({ workerAddress: worker, wallet: W1, name: "rig" });
+    const t0 = Date.parse("2026-12-03T10:00:00Z"), t1 = Date.parse("2026-12-04T09:00:00Z");
+    const job = (id: string, w: string, status: JobMeta["status"], finishedAt: number) =>
+      s.putJob({ id, accountId: account.id, kind: "chat", model: "m", cost: 1, status, workerAddress: w, tokensOut: 1, createdAt: finishedAt - 500, finishedAt });
+    await job("8e0b1f8e-0000-4000-8000-0000000000a1", worker, "completed", t0);
+    await job("8e0b1f8e-0000-4000-8000-0000000000a2", worker, "completed", t1);
+    await job("8e0b1f8e-0000-4000-8000-0000000000a3", worker, "failed", t1);
+    await job("8e0b1f8e-0000-4000-8000-0000000000a4", other, "completed", t1);
+    await s.accrue(W1, "8e0b1f8e-0000-4000-8000-0000000000a2", 70_000n);
+
+    const h = await s.workerHistory(W1.toUpperCase().replace("0X", "0x"), { sinceMs: t0 - 1, limit: 10 });
+    expect(h.jobs.map((j) => j.id)).toEqual(["8e0b1f8e-0000-4000-8000-0000000000a2", "8e0b1f8e-0000-4000-8000-0000000000a1"]);
+    expect(h.jobs[0]!.earnedMicro).toBe(70_000n);
+    expect(h.jobs[1]!.earnedMicro).toBe(0n);
+    expect(h.daily).toEqual([
+      { day: "2026-12-03", jobs: 1, earnedMicro: 0n },
+      { day: "2026-12-04", jobs: 1, earnedMicro: 70_000n },
+    ]);
+    expect((await s.workerHistory(W1, { sinceMs: t1, limit: 1 })).jobs).toHaveLength(1);
   });
 
   it("accrues earnings once per job, case-insensitive wallets", async () => {

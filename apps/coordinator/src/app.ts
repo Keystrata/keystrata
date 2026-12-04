@@ -8,6 +8,7 @@ import type { z, ZodTypeAny } from "zod";
 import { trustProxyOption, type Env } from "./env.js";
 import type { Account, Store } from "./store/types.js";
 import { Dispatcher, HttpError } from "./dispatcher.js";
+import type { WithdrawalSource } from "./claims.js";
 import { attachWorkerSocket } from "./hub.js";
 import { AuthError, SiweAuth, accountFromSecret, createSecretAccount } from "./auth.js";
 import { RateLimiter } from "./ratelimit.js";
@@ -18,6 +19,8 @@ export interface AppDeps {
   store: Store;
   log: Logger;
   siwe?: SiweAuth;
+  /** worker withdrawals from the chain; absent when no deployment is configured */
+  claims?: WithdrawalSource;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -29,7 +32,7 @@ const confirmationsFor = (id: number) => {
   }
 };
 
-export async function buildApp({ env, store, log, siwe: siweOverride }: AppDeps) {
+export async function buildApp({ env, store, log, siwe: siweOverride, claims }: AppDeps) {
   const app = Fastify({
     loggerInstance: log,
     bodyLimit: 256 * 1024,
@@ -268,6 +271,40 @@ export async function buildApp({ env, store, log, siwe: siweOverride }: AppDeps)
       wallet,
       workers: workers.map((w) => ({ ...w, online: online.has(w.workerAddress.toLowerCase()) })),
       earnedMicroUsdc: (await store.earningsOf(wallet)).toString(),
+    };
+  });
+
+  const HISTORY_DAYS = 14;
+  app.get("/v1/workers/me/history", async (req) => {
+    const wallet = await requireWallet(req);
+    const dayMs = 86_400_000;
+    const since = Math.floor(Date.now() / dayMs) * dayMs - (HISTORY_DAYS - 1) * dayMs; // UTC midnight, 13 days ago
+    const h = await store.workerHistory(wallet, { sinceMs: since, limit: 20 });
+    const byDay = new Map(h.daily.map((d) => [d.day, d]));
+    const daily = Array.from({ length: HISTORY_DAYS }, (_, i) => {
+      const day = new Date(since + i * dayMs).toISOString().slice(0, 10);
+      const d = byDay.get(day);
+      return { day, jobs: d?.jobs ?? 0, earnedMicroUsdc: (d?.earnedMicro ?? 0n).toString() };
+    });
+    let withdrawals: { txHash: string; epoch: number; amountMicroUsdc: string; at: number }[] | null = null;
+    if (claims) {
+      try {
+        withdrawals = (await claims.withdrawals(wallet)).map((w) => ({ txHash: w.txHash, epoch: w.epoch, amountMicroUsdc: w.amountMicro.toString(), at: w.at }));
+      } catch (e) {
+        log.warn({ err: (e as Error).message }, "reading withdrawals failed");
+      }
+    }
+    const earned = await store.earningsOf(wallet);
+    const withdrawn = (withdrawals ?? []).reduce((s, w) => s + BigInt(w.amountMicroUsdc), 0n);
+    return {
+      earnedMicroUsdc: earned.toString(),
+      // null when the chain could not be read: the page must not show a balance it cannot back
+      withdrawnMicroUsdc: withdrawals ? withdrawn.toString() : null,
+      balanceMicroUsdc: withdrawals ? (earned - withdrawn).toString() : null,
+      today: daily.at(-1)!,
+      daily,
+      jobs: h.jobs.map((j) => ({ id: j.id, kind: j.kind, model: j.model, finishedAt: j.finishedAt, earnedMicroUsdc: j.earnedMicro.toString() })),
+      withdrawals,
     };
   });
 
