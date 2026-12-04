@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { limits } from "@wi/config";
 import type { ChatMessage } from "@wi/protocol";
+import { Markdown } from "./Markdown";
 import { stream } from "@/lib/api";
 import { useStatus } from "./StatusBar";
 
@@ -89,7 +90,11 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`msg msg--${m.role}${m.error ? " msg--error" : ""}`}>
-            {m.content || (busy && i === msgs.length - 1 ? "…" : "")}
+            {m.role === "assistant" && m.content && !m.error ? (
+              <Markdown text={m.content} />
+            ) : (
+              m.content || (busy && i === msgs.length - 1 ? "…" : "")
+            )}
           </div>
         ))}
       </div>

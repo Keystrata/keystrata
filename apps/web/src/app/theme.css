@@ -121,6 +121,22 @@ button[type="submit"]:hover:not(:disabled) { background: #000; }
 .btn--accent:hover:not(:disabled) { background: #4a34d1; }
 
 .msg--error { color: var(--danger); }
+.msg--assistant:has(.md) { white-space: normal; }
+.md { display: grid; gap: 10px; min-width: 0; }
+.md > * { margin: 0; }
+.md h3, .md h4, .md h5, .md h6 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin-top: 4px; }
+.md ul, .md ol { padding-left: 1.3em; display: grid; gap: 4px; }
+.md li::marker { color: var(--muted); }
+.md blockquote { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--muted); display: grid; gap: 8px; }
+.md hr { border: 0; border-top: 1px solid var(--line); }
+.md a { color: var(--accent-deep); text-underline-offset: 2px; }
+.md code { font-family: var(--mono); font-size: .88em; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+.md__code { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #16161a; min-width: 0; }
+.md__codebar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font: 12px var(--mono); color: #a9a9b3; border-bottom: 1px solid #2a2a31; }
+.md__codebar button { font: inherit; color: inherit; background: transparent; border: 1px solid #2f2f37; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.md__codebar button:hover { color: #fff; border-color: #4a4a55; }
+.md__code pre { margin: 0; padding: 12px 14px; overflow-x: auto; white-space: pre; }
+.md__code code { font-family: var(--mono); font-size: 13px; line-height: 1.6; color: #e8e8ee; background: none; border: 0; padding: 0; }
 p.msg--error, span.msg--error { background: var(--danger-bg); padding: 8px 12px; border-radius: var(--r); font-size: 14px; }
 [role="alert"] { background: var(--surface); padding: 10px 14px; border-radius: var(--r); font-size: 14px; }
 
@@ -137,6 +153,22 @@ p.msg--error, span.msg--error { background: var(--danger-bg); padding: 8px 12px;
 .msg--assistant { align-self: flex-start; background: var(--surface); border-bottom-left-radius: 3px; }
 .msg--assistant:empty::after { content: ""; }
 .msg--error { background: var(--danger-bg); }
+.msg--assistant:has(.md) { white-space: normal; }
+.md { display: grid; gap: 10px; min-width: 0; }
+.md > * { margin: 0; }
+.md h3, .md h4, .md h5, .md h6 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin-top: 4px; }
+.md ul, .md ol { padding-left: 1.3em; display: grid; gap: 4px; }
+.md li::marker { color: var(--muted); }
+.md blockquote { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--muted); display: grid; gap: 8px; }
+.md hr { border: 0; border-top: 1px solid var(--line); }
+.md a { color: var(--accent-deep); text-underline-offset: 2px; }
+.md code { font-family: var(--mono); font-size: .88em; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+.md__code { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #16161a; min-width: 0; }
+.md__codebar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font: 12px var(--mono); color: #a9a9b3; border-bottom: 1px solid #2a2a31; }
+.md__codebar button { font: inherit; color: inherit; background: transparent; border: 1px solid #2f2f37; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.md__codebar button:hover { color: #fff; border-color: #4a4a55; }
+.md__code pre { margin: 0; padding: 12px 14px; overflow-x: auto; white-space: pre; }
+.md__code code { font-family: var(--mono); font-size: 13px; line-height: 1.6; color: #e8e8ee; background: none; border: 0; padding: 0; }
 .chat__composer { border-top: 1px solid var(--line); padding: 14px 16px 16px; display: grid; gap: 10px; background: var(--bg); }
 .chat__composer label { font-size: 13px; font-weight: 400; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .chat__composer label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-deep); flex: none; }
