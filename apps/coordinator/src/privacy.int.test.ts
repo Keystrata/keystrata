@@ -1,15 +1,15 @@
 /**
  * Privacy: prompts, answers, media and session secrets must never reach the database or the logs.
  *
- * Runs the real app on a real Postgres (Testcontainers) with logging at `trace`, pushes unique marker
+ * Runs the real app on a real Postgres (a throwaway database, see src/test/pg.ts) with logging at `trace`, pushes unique marker
  * strings through every content path (chat, system prompt, image, worker error, cancel, invalid input),
  * then scans every row of every table, the captured log lines and the Postgres server log.
- * Skipped when SKIP_DOCKER=1.
+ * Skipped when SKIP_PG=1.
  */
 import type { AddressInfo } from "node:net";
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, SKIP_PG, type TestDatabase } from "./test/pg.js";
 import pg from "pg";
 import WebSocket from "ws";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
@@ -20,7 +20,6 @@ import { createLogger } from "./log.js";
 import { migrate } from "./db/migrate.js";
 import { PgStore } from "./store/pg.js";
 
-const SKIP = process.env.SKIP_DOCKER === "1";
 const mark = (tag: string) => `${tag}-${randomBytes(6).toString("hex")}`;
 
 const M = {
@@ -73,8 +72,8 @@ async function markerWorker(url: string) {
   return ws;
 }
 
-describe.skipIf(SKIP)("privacy: no content at rest or in logs (testcontainers)", () => {
-  let container: StartedPostgreSqlContainer;
+describe.skipIf(SKIP_PG)("privacy: no content at rest or in logs (postgres)", () => {
+  let db: TestDatabase;
   let pool: pg.Pool;
   let base: string;
   let worker: WebSocket;
@@ -83,12 +82,12 @@ describe.skipIf(SKIP)("privacy: no content at rest or in logs (testcontainers)",
   let session = "";
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:16-alpine").start();
-    pool = new pg.Pool({ connectionString: container.getConnectionUri(), max: 10 });
+    db = await createTestDatabase();
+    pool = db.pool;
     await migrate(pool);
     const store = new PgStore(pool);
     const log = createLogger("trace", { write: (s: string) => void logLines.push(s) });
-    const env = loadEnv({ DEV_AUTO_ENROLL: "1", NODE_ENV: "test", STORE: "pg", DATABASE_URL: container.getConnectionUri() });
+    const env = loadEnv({ DEV_AUTO_ENROLL: "1", NODE_ENV: "test", STORE: "pg", DATABASE_URL: db.url });
     const { app } = await buildApp({ env, store, log });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const port = (app.server.address() as AddressInfo).port;
@@ -143,13 +142,12 @@ describe.skipIf(SKIP)("privacy: no content at rest or in logs (testcontainers)",
     expect(await bad.text()).not.toContain(M.invalid);
 
     await new Promise((r) => setTimeout(r, 300)); // let async bookkeeping settle
-  }, 240_000);
+  }, 60_000);
 
   afterAll(async () => {
     worker?.close();
     await close?.();
-    await pool?.end();
-    await container?.stop();
+    await db?.drop();
   });
 
   const secrets = () => ({ ...M, image: IMAGE_B64, session });
@@ -179,14 +177,14 @@ describe.skipIf(SKIP)("privacy: no content at rest or in logs (testcontainers)",
   });
 
   it("leaves no content in the Postgres server log", async () => {
-    const stream = await container.logs();
-    const chunks: string[] = [];
-    await new Promise<void>((resolve) => {
-      stream.on("data", (c: Buffer) => chunks.push(c.toString()));
-      setTimeout(resolve, 500);
-    });
-    stream.destroy();
-    const pgLog = chunks.join("");
-    for (const [name, value] of Object.entries(secrets())) expect(pgLog, `${name} found in postgres log`).not.toContain(value);
+    // the settings that keep statements and their parameters out of the server log, on any server
+    const setting = async (n: string) => (await pool.query<{ v: string }>("SELECT current_setting($1) AS v", [n])).rows[0]!.v;
+    expect(await setting("log_statement")).toBe("none");
+    expect(await setting("log_min_duration_statement")).toBe("-1");
+    expect(await setting("log_parameter_max_length_on_error")).toBe("0");
+    // and, where the server's log file can be read, the log itself
+    const pgLog = await db.serverLog();
+    if (pgLog !== null)
+      for (const [name, value] of Object.entries(secrets())) expect(pgLog, `${name} found in postgres log`).not.toContain(value);
   });
 });

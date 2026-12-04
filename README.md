@@ -14,7 +14,7 @@ apps/indexer       Ponder indexer: deposits, payout roots/claims, worker keys/st
 packages/contracts Foundry: ProtocolToken, CreditVault, PayoutDistributor, WorkerRegistry, ManualPriceOracle
 packages/protocol  Zod schemas for REST bodies and the versioned worker WS protocol
 packages/config    chains, prices, limits (single source of truth)
-infra/             docker-compose (Postgres, Redis, anvil, deployer) + Dockerfiles for the apps profile
+infra/mainnet      env templates for the Robinhood Chain deployment
 tests/e2e          Playwright end-to-end suite
 tests/load         k6 load test
 docs/              threat-model.md
@@ -23,7 +23,7 @@ scripts/smoke.mjs  end-to-end smoke test against a running stack
 
 ## Prerequisites
 
-Node 22, pnpm 9, Git, Foundry, Docker (for Postgres/Redis/anvil, Testcontainers tests, k6).
+Node 22, pnpm 9, Git, Foundry, PostgreSQL 16 (native install, no Docker). k6 only for the load test.
 
 ```powershell
 pnpm install
@@ -31,7 +31,7 @@ cd packages/contracts; pnpm deps; cd ../..   # forge-std + OpenZeppelin (lib/ is
 pnpm turbo run build --filter=@wi/config --filter=@wi/protocol
 ```
 
-## Run it locally (no Docker)
+## Run it locally
 
 ```powershell
 # 1) chain + contracts
@@ -51,16 +51,25 @@ pnpm --filter @wi/web dev     # http://localhost:3000/app/chat
 node scripts/smoke.mjs
 ```
 
-### With Docker (Postgres + Redis + anvil)
+### With PostgreSQL (durable store)
+
+Without `STORE=pg` the coordinator keeps everything in memory and forgets it on restart. For a durable local store, install PostgreSQL 16 natively (the official Windows binaries from EnterpriseDB), then create the local role and database once:
 
 ```powershell
-docker compose -f infra/docker-compose.yml up -d     # postgres:5432, redis:6379 (no persistence), anvil:8545, then deploys contracts
+initdb -D D:\postgres\data -U wi -W -E UTF8 --locale=C --auth=scram-sha-256   # password: wi-local-only (local only)
+pg_ctl -D D:\postgres\data -l D:\postgres\postgres.log start
+createdb -h 127.0.0.1 -U wi wi
+```
+
+Then run the coordinator against it (migrations run on start):
+
+```powershell
 $env:STORE='pg'; $env:DATABASE_URL='postgres://wi:wi-local-only@127.0.0.1:5432/wi'; $env:DEV_AUTO_ENROLL='1'
 $env:DEPLOYMENTS_FILE="$PWD\packages\contracts\deployments\31337.json"; pnpm --filter @wi/coordinator dev
 pnpm --filter @wi/indexer start -- --schema indexer   # GraphQL on http://localhost:42069/graphql, totals on /stats
 ```
 
-Redis runs with `--save "" --appendonly no`: nothing it holds survives a restart. The coordinator does not use it yet (queue and rate limits are in memory on one replica); it is there for the multi-replica step. `docker compose --profile apps up` also builds and starts the coordinator and a mock worker in containers (Dockerfiles not yet exercised end to end).
+Set `logging_collector = on` and `log_directory = 'log'` in `postgresql.conf` so the privacy test can also scan the server log file. In production use a managed PostgreSQL 16 (TLS, backups, point-in-time recovery) and point `DATABASE_URL` at it.
 
 Coordinator options added in this stage: `CANARY_INTERVAL_MS` (canary probes, 0 = off) and `TRUST_PROXY` (which peers may set `X-Forwarded-For`; default `loopback`, list your load balancer / web server addresses in production; `true` is refused in production).
 
@@ -71,16 +80,16 @@ A real worker uses Ollama instead of `--mock`: `ollama pull llama3.2`, then `COO
 | Suite | Command | Status |
 |---|---|---|
 | Contracts (unit, fuzz 1000 runs, invariants 128×64) | `cd packages/contracts; forge test` | 29 passing |
-| Coordinator (ledger, redaction, Merkle↔Solidity, full HTTP+WS flow, SIWE, canaries, proxy trust) | `pnpm --filter @wi/coordinator test` | 46 passing (Docker needed; `SKIP_DOCKER=1` skips the Testcontainers suites) |
-| Store contract on real Postgres (Testcontainers): ledger, concurrent holds, idempotent deposits, DB-level CHECKs | part of the above (`src/store/pg.int.test.ts`) | 12 passing |
+| Coordinator (ledger, redaction, Merkle↔Solidity, full HTTP+WS flow, SIWE, canaries, proxy trust) | `pnpm --filter @wi/coordinator test` | all passing (needs the local PostgreSQL; `TEST_DATABASE_URL` overrides the server, `SKIP_PG=1` skips the Postgres suites) |
+| Store contract on real Postgres (a throwaway database per suite): ledger, concurrent holds, idempotent deposits, DB-level CHECKs | part of the above (`src/store/pg.int.test.ts`) | 12 passing |
 | Privacy: markers through chat/system/image/error/cancel/invalid input, then scan every DB row, every trace-level log line and the Postgres log | part of the above (`src/privacy.int.test.ts`) | 3 passing; verified to fail on a planted log leak |
 | On-chain deposit → credits (spawns anvil + forge deploy) | `$env:RUN_ANVIL='1'; pnpm --filter @wi/coordinator exec vitest run src/deposits.anvil.test.ts` | passing |
 | Worker (signed auth, streaming, cancel, key file) | `pnpm --filter @wi/worker test` | 3 passing |
 | Config / protocol | `pnpm test` | 10 passing |
 | Web | `pnpm --filter @wi/web build` (typecheck + build) | passing |
 | E2E (Playwright; starts coordinator, web and a mock worker on ports 4210/3210) | `pnpm --filter @wi/e2e e2e:install` once, then `pnpm e2e` | 5 passing: CSP + headers, streamed chat spends a free credit, HttpOnly session cookie, nothing kept in browser storage, proxy allow-list |
-| Indexer | run against compose anvil + Postgres, then deposit | verified manually: a USDC deposit and a token deposit indexed, `/stats` counts the 30% burn |
-| Load (k6 in Docker) | see "Load test" | all thresholds pass locally |
+| Indexer | run against anvil + the local Postgres, then deposit | verified manually: a USDC deposit and a token deposit indexed, `/stats` counts the 30% burn |
+| Load (k6) | see "Load test" | all thresholds pass locally |
 
 Contract coverage (`forge coverage`): CreditVault 90% lines, PayoutDistributor 81%, WorkerRegistry 100%, oracle 100%. The 95% target is not met yet for the vault and distributor (branches: pause on distributor, permit for the token, `setConfig` success path).
 
@@ -104,20 +113,20 @@ Contract coverage (`forge coverage`): CreditVault 90% lines, PayoutDistributor 8
 
 ### Still open
 
-- Redis-backed queue and rate limits for more than one coordinator replica (Redis runs in compose, unused so far).
+- A shared queue and rate limits (for example Redis) for more than one coordinator replica; today both are in memory on one replica.
 - Redundant sampling (send a share of real jobs to two workers and compare).
 - The coordinator's own `DepositWatcher` and the Ponder indexer both read deposits; switching crediting to the indexer table is optional.
-- CI has not run on GitHub yet; the Dockerfiles for the `apps` compose profile are untested.
+- CI has not run on GitHub yet.
 
 ## Load test
 
-Runs k6 from its Docker image against a local coordinator. The coordinator must trust the Docker network as a proxy so each simulated user gets its own client IP:
+Runs k6 (install once: `winget install k6`) against a local coordinator. The coordinator trusts loopback as a proxy, so k6 can give each simulated user its own client IP through `X-Forwarded-For`:
 
 ```powershell
 $env:PORT='4310'; $env:HOST='0.0.0.0'; $env:STORE='pg'; $env:DATABASE_URL='postgres://wi:wi-local-only@127.0.0.1:5432/wi'
-$env:DEV_AUTO_ENROLL='1'; $env:TRUST_PROXY='loopback,172.16.0.0/12,192.168.0.0/16'; pnpm --filter @wi/coordinator dev
+$env:DEV_AUTO_ENROLL='1'; $env:TRUST_PROXY='loopback'; pnpm --filter @wi/coordinator dev
 # start a few mock workers against ws://127.0.0.1:4310/worker (each with its own WI_WORKER_HOME), then:
-Get-Content tests/load/k6.js | docker run --rm -i -e API=http://host.docker.internal:4310 grafana/k6 run -
+k6 run -e API=http://127.0.0.1:4310 tests/load/k6.js
 ```
 
 Local result (Postgres, 4 mock workers): 247 chats at up to 8 new users/s, all streamed to `done`, p95 354 ms; reads at 100 rps p95 2 ms with 0 errors; one IP hammering session creation got 37 × 429. Afterwards: 0 open credit holds, 0 negative balances. These numbers measure the coordinator only; mock workers answer in about 300 ms.

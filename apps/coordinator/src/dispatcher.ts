@@ -70,7 +70,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Matches jobs to workers. Queue + live jobs are in memory on this replica (Redis streams are the
- * horizontal-scaling path, pending Docker). Billing: hold on submit, capture on success, release on failure.
+ * horizontal-scaling path, not built yet). Billing: hold on submit, capture on success, release on failure.
  */
 export class Dispatcher {
   readonly workers = new Map<string, WorkerConn>();

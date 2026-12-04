@@ -13,4 +13,4 @@
 | Payout root fraud (coordinator compromise) | Roots are claimable only after a challenge window; GUARDIAN can veto; claims are cumulative so a vetoed root can be re-posted correctly | Root poster should be a multisig/KMS relayer |
 | Admin key compromise | DEFAULT_ADMIN handed to a TimelockController in the deploy script | Deployer still holds operational roles in the anvil script; production script must split roles |
 | Deposit reorgs | Watcher reads only up to head − confirmations; idempotent by (txHash, logIndex) | Deposits to an unknown `accountId` are skipped (memory store) and need a replay tool |
-| Prompt content at rest | No content columns (enforced by `schema.test.ts`); log redaction (enforced by `log.test.ts`); Redis config with persistence off in compose | Full privacy e2e (grep DB/RDB/logs) pending Docker |
+| Prompt content at rest | No content columns (enforced by `schema.test.ts`); log redaction (enforced by `log.test.ts`); privacy integration test scans every DB row, every trace-level log line and the Postgres server log | covered by `privacy.int.test.ts` |

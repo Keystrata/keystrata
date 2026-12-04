@@ -1,6 +1,6 @@
 /**
  * Postgres schema (Drizzle). Production adapter for the `Store` port.
- * Status: schema only. The PgStore adapter + Testcontainers tests are pending until Docker is available.
+ * Used by PgStore; covered by the store contract and privacy suites on a real Postgres.
  *
  * Privacy rule enforced by schema.test.ts: no column may be named like prompt/content/messages/text/output.
  */
