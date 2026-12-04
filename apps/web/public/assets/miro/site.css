@@ -336,3 +336,10 @@ body { background: transparent; }
   .js .split:not(.is-in) .wd > span { transform: none; opacity: 1; }
   .js [data-reveal]:not(.is-in) { filter: none; }
 }
+
+/* live network line in the hero */
+.hero__live { display: inline-flex; align-items: center; gap: 10px; margin-top: -6px; font-size: 13px; color: var(--grey); }
+.hero__dot { width: 8px; height: 8px; border-radius: 50%; background: #c9c9d1; flex: none; }
+.hero__live.is-up .hero__dot { background: #2fbf71; box-shadow: 0 0 0 0 rgb(47 191 113 / .5); animation: up 2s ease-out infinite; }
+@keyframes up { to { box-shadow: 0 0 0 9px rgb(47 191 113 / 0); } }
+.avatars:empty { display: none; }

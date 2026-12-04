@@ -137,7 +137,9 @@ export class MemoryStore implements Store {
     return this.jobs.get(id) ?? null;
   }
   async countJobs() {
-    return this.jobs.size;
+    let n = 0;
+    for (const j of this.jobs.values()) if (j.status === "completed") n++;
+    return n;
   }
 
   async bindWorker(b: Omit<WorkerBinding, "banned" | "reputation" | "createdAt">) {

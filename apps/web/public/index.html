@@ -47,6 +47,7 @@
       <h1 class="hero__title" data-rise><span>Private AI answers</span><span class="thin">from volunteer GPUs</span></h1>
       <p class="hero__lead" data-rise>Nothing you type is kept. Ask a question, write code or make an image; one volunteer machine answers.</p>
       <a class="pill pill--line" href="/app/chat" data-rise>OPEN THE CHAT</a>
+      <p class="hero__live" data-rise data-status="line" aria-live="polite"><span class="hero__dot" aria-hidden="true"></span><span data-status-text>Checking the network</span></p>
     </div>
     <a class="hero__scroll" href="#intro" data-rise><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5"/></svg>Scroll for more</a>
   </section>
@@ -70,10 +71,10 @@
     <div class="mission__left">
       <p class="fill" data-fill>Our mission is to give everyone private access to AI, answering every prompt on one volunteer machine and keeping nothing you typed.</p>
       <dl class="stats">
-        <div data-reveal><dt><span data-count="5">0</span></dt><dd>Free credits a day</dd></div>
-        <div data-reveal><dt><span data-count="70">0</span>%</dt><dd>Of every payment to workers</dd></div>
+        <div data-reveal><dt><span data-count="5" data-stat="free">0</span></dt><dd>Free credits a day</dd></div>
+        <div data-reveal><dt><span data-count="70" data-stat="worker">0</span>%</dt><dd>Of every payment to workers</dd></div>
         <div data-reveal><dt><span data-count="0">0</span></dt><dd>Prompts stored on our side</dd></div>
-        <div data-reveal><dt><span data-count="12">0</span></dt><dd>Confirmations before credits land</dd></div>
+        <div data-reveal><dt><span data-count="1" data-stat="confirmations">0</span></dt><dd>Confirmations before credits land</dd></div>
       </dl>
     </div>
     <div class="orbit" data-parallax="-0.08" data-orbit>
@@ -95,8 +96,8 @@
     <div class="workers-card" data-reveal data-parallax="0.06">
       <canvas class="workers-card__bg" data-mini-helix aria-hidden="true"></canvas>
       <div class="workers-card__box">
-        <div class="avatars" aria-hidden="true"><span style="--h:262">7A</span><span style="--h:200">91</span><span style="--h:320">2B</span></div>
-        <p>Meet the volunteer workers</p>
+        <div class="avatars" data-avatars aria-hidden="true"></div>
+        <p data-workers-text>Meet the volunteer workers</p>
         <a class="pill pill--white" href="#workers">Run a worker</a>
       </div>
     </div>
@@ -149,10 +150,10 @@
       <div class="pulse">
         <span class="pulse__plus" aria-hidden="true">+</span>
         <p class="pulse__k">Live network</p>
-        <p class="pulse__t">Average answer time</p>
-        <p class="pulse__s">Time to first token across online workers</p>
+        <p class="pulse__t">Median answer time</p>
+        <p class="pulse__s" data-answer-sub>Measured by the coordinator once a chat is answered</p>
         <canvas class="pulse__wave" data-wave aria-hidden="true"></canvas>
-        <p class="pulse__v"><span data-live>1.4</span><small>s</small></p>
+        <p class="pulse__v"><span data-live>–</span><small>s</small></p>
       </div>
     </div>
   </section>
@@ -174,12 +175,8 @@
   <!-- 10. models as team cards -->
   <section class="models" id="models">
     <div class="models__top"><h2 class="big" data-rise>Models online</h2><div class="arrows"><button type="button" aria-label="Previous model" data-models-prev>‹</button><button type="button" aria-label="Next model" data-models-next>»</button></div></div>
-    <div class="models__row" data-models>
-      <article class="mcard mcard--lead"><span class="mcard__art" aria-hidden="true"></span><div class="mcard__body"><h3>llama3.2:3b</h3><p class="mcard__role">Chat · 1 credit</p><p>Fast everyday answers from a small model on 12 workers.</p></div></article>
-      <article class="mcard"><h3>qwen2.5:14b</h3><p class="mcard__role">Chat and code · 2 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>Stronger reasoning, and code in fenced blocks.</p></article>
-      <article class="mcard"><h3>llama3.1:70b</h3><p class="mcard__role">Long answers · 3 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>The largest model, on workers with two GPUs.</p></article>
-      <article class="mcard"><h3>sdxl</h3><p class="mcard__role">Images · 10 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>One picture per job, refunded if a worker drops.</p></article>
-      <article class="mcard"><h3>video</h3><p class="mcard__role">Clips · 50 to 100 credits</p><span class="mcard__dot" aria-hidden="true"></span><p>Clips of 5, 8 or 10 seconds from open video models.</p></article>
+    <div class="models__row" data-models aria-live="polite">
+      <article class="mcard mcard--lead"><span class="mcard__art" aria-hidden="true"></span><div class="mcard__body"><h3>Checking</h3><p class="mcard__role">Live from the network</p><p>The models that online workers serve right now appear here.</p></div></article>
     </div>
   </section>
 

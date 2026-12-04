@@ -189,7 +189,7 @@ export class PgStore implements Store {
     };
   }
   async countJobs() {
-    const { rows } = await this.pool.query(`SELECT count(*)::int AS n FROM jobs`);
+    const { rows } = await this.pool.query(`SELECT count(*)::int AS n FROM jobs WHERE status = 'completed'`);
     return rows[0].n as number;
   }
 

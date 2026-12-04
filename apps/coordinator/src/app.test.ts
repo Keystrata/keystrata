@@ -101,6 +101,13 @@ describe("coordinator app", () => {
     expect(credits.free).toBe(4);
     // free credits do not fund worker earnings
     expect(await store.earningsOf(WALLET.address)).toBe(0n);
+
+    // the status now carries answer times measured from that job, the chain and the live prices
+    const after = await (await fetch(`${base}/v1/status`)).json();
+    expect(after.answer.samples).toBeGreaterThanOrEqual(1);
+    expect(after.answer.totalMs).toBeGreaterThanOrEqual(after.answer.firstTokenMs);
+    expect(after.chain).toEqual({ id: 31337, confirmations: 1 });
+    expect(after.prices.freeCreditsPerDay).toBe(5);
     w.ws.close();
   });
 

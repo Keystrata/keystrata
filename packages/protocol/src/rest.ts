@@ -57,6 +57,19 @@ export const StatusResponse = z.object({
   workersOnline: z.number(),
   models: z.object({ chat: z.array(z.string()), image: z.array(z.string()), video: z.array(z.string()) }),
   queueDepth: z.number(),
+  totalJobs: z.number(),
+  /** medians over the last completed chat jobs, measured by the coordinator; null until one completes */
+  answer: z.object({ firstTokenMs: z.number(), totalMs: z.number(), samples: z.number() }).nullable(),
+  chain: z.object({ id: z.number(), confirmations: z.number().nullable() }),
+  prices: z.object({
+    creditUsd: z.number(),
+    chat: z.object({ small: z.number(), medium: z.number(), large: z.number() }),
+    image: z.number(),
+    video: z.record(z.string(), z.number()),
+    workerBps: z.number(),
+    burnBps: z.number(),
+    freeCreditsPerDay: z.number(),
+  }),
   balance: z.object({ free: z.number(), paid: z.number() }).nullable(),
 });
 export type StatusResponse = z.infer<typeof StatusResponse>;

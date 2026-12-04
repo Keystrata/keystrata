@@ -7,6 +7,8 @@ import type { NextRequest } from "next/server";
  */
 const UPSTREAM = process.env.COORDINATOR_URL ?? "http://127.0.0.1:4010";
 const COOKIE = "wi_session";
+/** Reads that return the same public data to anyone, so they are relayed without a session. */
+const PUBLIC = /^v1\/(status|pricing)$/;
 const ALLOWED = /^v1\/(status|pricing|credits|chat|generate|jobs\/[0-9a-f-]+\/cancel|deposit\/intent|auth\/nonce|auth\/verify|workers\/enroll|workers\/me|workers\/me\/claim)$/;
 
 /**
@@ -45,8 +47,8 @@ async function forward(req: NextRequest, path: string[]) {
   if (!ALLOWED.test(p)) return Response.json({ title: "not found", status: 404 }, { status: 404 });
   const ip = clientIp(req);
   const body = req.method === "GET" ? undefined : await req.text(); // read once: a retry re-sends it
-  const call = (session: string) => {
-    const headers: Record<string, string> = { "x-session": session };
+  const call = (session: string | null) => {
+    const headers: Record<string, string> = session ? { "x-session": session } : {};
     if (ip) headers["x-forwarded-for"] = ip;
     const ct = req.headers.get("content-type");
     if (ct) headers["content-type"] = ct;
@@ -59,6 +61,10 @@ async function forward(req: NextRequest, path: string[]) {
       signal: req.signal, // closing the tab cancels the upstream job
     });
   };
+  // The landing page's live numbers are a public read: it marks the request, and no session is minted or
+  // sent, or every landing visit would spend the per-IP session budget. The app's own status call (which
+  // is what mints the session and shows the balance) does not send the mark.
+  if (req.method === "GET" && PUBLIC.test(p) && req.headers.get("x-public-read") === "1") return relay(await call(null));
   const first = await ensureSession(ip);
   let upstream = await call(first.session);
   // A 401 with a cookie we did not just mint means the coordinator forgot that session.
@@ -72,6 +78,10 @@ async function forward(req: NextRequest, path: string[]) {
     }
     upstream = await call((await ensureSession(ip, true)).session);
   }
+  return relay(upstream);
+}
+
+function relay(upstream: Response) {
   const out = new Headers();
   for (const h of ["content-type", "x-job-id", "cache-control"]) {
     const v = upstream.headers.get(h);

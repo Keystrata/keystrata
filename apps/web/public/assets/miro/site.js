@@ -56,7 +56,7 @@ $$('[data-rise],[data-reveal]').forEach((el) => { if (!el.closest('.hero')) io.o
 const countIO = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) {
     const el = e.target, to = Number(el.dataset.count), t0 = performance.now(), dur = reduce ? 0 : 1600;
-    const step = (t) => { const k = dur ? clamp((t - t0) / dur) : 1; el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+    const step = (t) => { const k = dur ? clamp((t - t0) / dur) : 1; el.textContent = String(Math.round(Number(el.dataset.count) * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); else el.dataset.done = ''; };
     requestAnimationFrame(step); countIO.unobserve(el);
   }
 }, { threshold: .6 });
@@ -127,9 +127,69 @@ const setWheel = (i) => {
 wheel.forEach((li, k) => li.addEventListener('click', () => { wheelPinned = true; setWheel(k); }));
 setWheel(3);
 
-/* ---------------- live answer time */
+/* ---------------- live network: everything below comes from the coordinator's /v1/status */
 const live = $('[data-live]');
-if (!reduce) setInterval(() => { live.textContent = (1.2 + Math.random() * 0.4).toFixed(1); }, 1800);
+// mirrors chatTier() in packages/config/src/pricing.ts: the tier comes from the model tag's size
+const chatTier = (m) => { const b = Number((/(\d+(?:\.\d+)?)b\b/i.exec(m) || [])[1] || 3); return b >= 30 ? 'large' : b >= 10 ? 'medium' : 'small'; };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const setStat = (key, v) => {
+  const el = $(`[data-stat="${key}"]`);
+  if (!el || v === null || v === undefined) return;
+  el.dataset.count = String(v);
+  if ('done' in el.dataset) el.textContent = String(v);
+};
+function renderModels(st) {
+  const p = st.prices, cards = [];
+  const add = (name, role, text) => cards.push({ name, role, text });
+  for (const m of st.models.chat) add(m, `Chat and code · ${plural(p.chat[chatTier(m)], 'credit', 'credits')}`, 'Answers stream back token by token from one worker.');
+  for (const m of st.models.image) add(m, `Images · ${plural(p.image, 'credit', 'credits')}`, 'One picture per job, refunded if the worker drops.');
+  const vids = Object.values(p.video);
+  for (const m of st.models.video) add(m, `Clips · ${Math.min(...vids)} to ${Math.max(...vids)} credits`, 'Clips of 5, 8 or 10 seconds.');
+  const row = $('[data-models]');
+  if (!cards.length) {
+    row.innerHTML = '<article class="mcard mcard--lead"><span class="mcard__art" aria-hidden="true"></span><div class="mcard__body"><h3>No models online</h3><p class="mcard__role">Live from the network</p><p>No worker is connected right now. Models appear here as soon as one joins.</p></div></article>';
+    return;
+  }
+  row.innerHTML = cards.map((c, i) => i === 0
+    ? `<article class="mcard mcard--lead"><span class="mcard__art" aria-hidden="true"></span><div class="mcard__body"><h3>${esc(c.name)}</h3><p class="mcard__role">${esc(c.role)}</p><p>${esc(c.text)}</p></div></article>`
+    : `<article class="mcard"><h3>${esc(c.name)}</h3><p class="mcard__role">${esc(c.role)}</p><span class="mcard__dot" aria-hidden="true"></span><p>${esc(c.text)}</p></article>`).join('');
+}
+function renderStatus(st) {
+  const n = st.workersOnline;
+  $('[data-status="line"]').classList.toggle('is-up', n > 0);
+  $('[data-status-text]').textContent = n > 0
+    ? `${plural(n, 'worker', 'workers')} online · ${plural(st.totalJobs, 'job', 'jobs')} answered`
+    : 'No workers online right now';
+  setStat('free', st.prices.freeCreditsPerDay);
+  setStat('worker', st.prices.workerBps / 100);
+  setStat('confirmations', st.chain.confirmations);
+  $('[data-avatars]').innerHTML = Array.from({ length: Math.min(n, 3) }, (_, i) => `<span style="--h:${[262, 200, 320][i]}">${i + 1}</span>`).join('') + (n > 3 ? `<span style="--h:240">+${n - 3}</span>` : '');
+  $('[data-workers-text]').textContent = n > 0 ? `${plural(n, 'volunteer worker', 'volunteer workers')} online now` : 'Volunteer workers join here';
+  if (st.answer) {
+    live.textContent = (st.answer.totalMs / 1000).toFixed(1);
+    $('[data-answer-sub]').textContent = `First token in ${(st.answer.firstTokenMs / 1000).toFixed(1)} s · last ${plural(st.answer.samples, 'chat', 'chats')}`;
+  } else {
+    live.textContent = '–';
+    $('[data-answer-sub]').textContent = 'Measured by the coordinator once a chat is answered';
+  }
+  renderModels(st);
+}
+let statusTimer = 0;
+async function pollStatus() {
+  clearTimeout(statusTimer);
+  try {
+    const r = await fetch('/api/c/v1/status', { cache: 'no-store', headers: { 'x-public-read': '1' } });
+    if (!r.ok) throw new Error(String(r.status));
+    renderStatus(await r.json());
+  } catch {
+    $('[data-status="line"]').classList.remove('is-up');
+    $('[data-status-text]').textContent = 'Network unreachable, retrying';
+  }
+  if (!document.hidden) statusTimer = setTimeout(pollStatus, 10000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollStatus(); });
+pollStatus();
 
 /* ---------------- canvases */
 function fit(cv) {

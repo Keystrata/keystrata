@@ -67,6 +67,7 @@ export interface Store {
   putJob(j: JobMeta): Promise<void>;
   updateJob(id: string, patch: Partial<JobMeta>): Promise<void>;
   getJob(id: string): Promise<JobMeta | null>;
+  /** Jobs that finished with an answer (status completed). */
   countJobs(): Promise<number>;
 
   bindWorker(b: Omit<WorkerBinding, "banned" | "reputation" | "createdAt">): Promise<WorkerBinding>;

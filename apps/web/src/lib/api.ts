@@ -68,5 +68,7 @@ export interface Status {
   models: { chat: string[]; image: string[]; video: string[] };
   queueDepth: number;
   totalJobs: number;
+  answer: { firstTokenMs: number; totalMs: number; samples: number } | null;
+  chain: { id: number; confirmations: number | null };
   balance: { free: number; paid: number } | null;
 }

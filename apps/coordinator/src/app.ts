@@ -1,7 +1,7 @@
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import websocket from "@fastify/websocket";
-import { limits, priceFor, pricing } from "@wi/config";
+import { chainById, limits, priceFor, pricing } from "@wi/config";
 import { ChatRequest, EnrollWorkerRequest, GenerateRequest, SiweVerifyRequest, type ClientEvent } from "@wi/protocol";
 import type { Logger } from "pino";
 import type { z, ZodTypeAny } from "zod";
@@ -21,6 +21,13 @@ export interface AppDeps {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
+const confirmationsFor = (id: number) => {
+  try {
+    return chainById(id).confirmations;
+  } catch {
+    return null;
+  }
+};
 
 export async function buildApp({ env, store, log, siwe: siweOverride }: AppDeps) {
   const app = Fastify({
@@ -136,6 +143,9 @@ export async function buildApp({ env, store, log, siwe: siweOverride }: AppDeps)
       models: dispatcher.modelsOnline(),
       queueDepth: dispatcher.queueDepth(),
       totalJobs: await store.countJobs(),
+      answer: dispatcher.answerStats(),
+      chain: { id: env.CHAIN_ID, confirmations: confirmationsFor(env.CHAIN_ID) },
+      prices: pricingView(),
       balance: acc ? await store.balance(acc.id, today()) : null,
     };
   });

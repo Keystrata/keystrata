@@ -46,6 +46,9 @@ interface LiveJob {
   produced: boolean;
   tokensOut: number;
   attempts: number;
+  /** when the job was accepted, and when its first output arrived (for the answer-time stats) */
+  submittedAt: number;
+  firstOutputAt: number | null;
   /** unbilled known-answer probe: never stored, never charged, never requeued */
   canary?: boolean;
   claimTimer?: NodeJS.Timeout;
@@ -74,6 +77,8 @@ export class Dispatcher {
   private queue: LiveJob[] = [];
   private live = new Map<string, LiveJob>();
   private inFlightByAccount = new Map<string, number>();
+  /** durations of the last completed chat jobs: [first output ms, total ms] */
+  private recent: [number, number][] = [];
 
   constructor(
     private store: Store,
@@ -92,6 +97,19 @@ export class Dispatcher {
   }
   queueDepth() {
     return this.queue.length;
+  }
+  /** Median time to the first token and to the full answer over the last completed chat jobs, measured here. */
+  answerStats(): { firstTokenMs: number; totalMs: number; samples: number } | null {
+    if (this.recent.length === 0) return null;
+    const median = (xs: number[]) => {
+      const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
+      return Math.round(s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2);
+    };
+    return {
+      firstTokenMs: median(this.recent.map((r) => r[0])),
+      totalMs: median(this.recent.map((r) => r[1])),
+      samples: this.recent.length,
+    };
   }
 
   /* ------------------------------------------------------------- workers */
@@ -144,7 +162,7 @@ export class Dispatcher {
       createdAt: Date.now(),
       finishedAt: null,
     });
-    const job: LiveJob = { id, input, listener, worker: null, produced: false, tokensOut: 0, attempts: 0 };
+    const job: LiveJob = { id, input, listener, worker: null, produced: false, tokensOut: 0, attempts: 0, submittedAt: Date.now(), firstOutputAt: null };
     this.live.set(id, job);
     this.inFlightByAccount.set(input.accountId, (this.inFlightByAccount.get(input.accountId) ?? 0) + 1);
     this.enqueue(job);
@@ -243,6 +261,7 @@ export class Dispatcher {
     switch (msg.type) {
       case "token":
         job.produced = true;
+        job.firstOutputAt ??= Date.now();
         job.tokensOut++;
         this.armHeartbeat(job);
         if (job.tokensOut === 1 && !job.canary) void this.store.updateJob(job.id, { status: "streaming" });
@@ -255,6 +274,7 @@ export class Dispatcher {
       case "image":
       case "video":
         job.produced = true;
+        job.firstOutputAt ??= Date.now();
         job.listener({ event: msg.type, data: { b64: msg.b64 } });
         break;
       case "done":
@@ -294,6 +314,8 @@ export class Dispatcher {
         worker: null,
         produced: false,
         tokensOut: 0,
+        submittedAt: Date.now(),
+        firstOutputAt: null,
         attempts: 1, // never requeued onto another worker
         canary: true,
       };
@@ -349,7 +371,12 @@ export class Dispatcher {
       await this.store.release(job.id);
       if (job.worker && status === "failed") await this.store.adjustReputation(job.worker.address, -0.05);
     }
-    await this.store.updateJob(job.id, { status, tokensOut: job.tokensOut, finishedAt: Date.now() });
+    const finishedAt = Date.now();
+    if (status === "completed" && job.input.kind === "chat") {
+      this.recent.push([(job.firstOutputAt ?? finishedAt) - job.submittedAt, finishedAt - job.submittedAt]);
+      if (this.recent.length > 50) this.recent.shift();
+    }
+    await this.store.updateJob(job.id, { status, tokensOut: job.tokensOut, finishedAt });
     // drop content references immediately
     job.input.payload = {};
 
