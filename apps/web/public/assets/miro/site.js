@@ -231,9 +231,9 @@ function makeWave(cv) {
 function makeVortex(cv) {
   if (!cv) return () => {};
   let s = 29; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const stars = Array.from({ length: 1100 }, (_, i) => {
+  const stars = Array.from({ length: 1700 }, (_, i) => {
     const r = Math.pow(rnd(), .7) * .95 + .05, arm = i % 3;
-    return { r, a: arm * 2.094 + Math.log(r) * 2.4 + (rnd() - .5) * .9, y: (rnd() - .5) * .09 * (1.2 - r), sz: .7 + rnd() * 1.9, tw: rnd() * 6.28 };
+    return { r, a: arm * 2.094 + Math.log(r) * 2.4 + (rnd() - .5) * .9, y: (rnd() - .5) * .09 * (1.2 - r), sz: 1 + rnd() * 2.4, tw: rnd() * 6.28 };
   });
   const rings = [.42, .66, .9];
   return (time, scroll) => {
@@ -252,22 +252,22 @@ function makeVortex(cv) {
     for (const ring of rings) {
       ctx.beginPath();
       for (let k = 0; k <= 96; k++) { const t = k / 96 * 6.2832, q = proj(Math.cos(t) * ring * R, 0, Math.sin(t) * ring * R); if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
-      ctx.strokeStyle = 'rgba(142,124,246,.14)'; ctx.lineWidth = dpr; ctx.stroke();
+      ctx.strokeStyle = 'rgba(126,104,240,.28)'; ctx.lineWidth = 1.4 * dpr; ctx.stroke();
       const ca = spin * (1.6 / Math.sqrt(ring)) + ring * 9;
-      for (let k = 0; k < 14; k++) {
-        const t = ca - k * .028, q = proj(Math.cos(t) * ring * R, 0, Math.sin(t) * ring * R), al = (1 - k / 14) * (.25 + q.d * .6);
-        ctx.fillStyle = `hsla(${lerp(275, 222, ring)} 85% 66% / ${al})`;
-        const r = (2.6 - k * .14) * dpr * q.f; ctx.fillRect(q.x - r / 2, q.y - r / 2, r, r);
+      for (let k = 0; k < 22; k++) {
+        const t = ca - k * .022, q = proj(Math.cos(t) * ring * R, 0, Math.sin(t) * ring * R), al = (1 - k / 22) * (.45 + q.d * .55);
+        ctx.fillStyle = `hsla(${lerp(275, 222, ring)} 90% 60% / ${al})`;
+        const r = (4.6 - k * .17) * dpr * q.f; ctx.fillRect(q.x - r / 2, q.y - r / 2, r, r);
       }
     }
-    const count = narrow ? 600 : stars.length;
+    const count = narrow ? 1000 : stars.length;
     for (let i = 0; i < count; i++) {
       const p = stars[i], a = p.a + spin * (.9 / Math.sqrt(p.r));
       const q = proj(Math.cos(a) * p.r * R, p.y * R, Math.sin(a) * p.r * R);
       if (q.x < -10 || q.y < -10 || q.x > w + 10 || q.y > h + 10) continue;
       const tw = .75 + .25 * Math.sin(time * .002 + p.tw);
-      const hue = lerp(275, 222, p.r), light = lerp(60, 80, q.d);
-      ctx.fillStyle = `hsla(${hue} 80% ${light}% / ${lerp(.2, .8, q.d) * tw * lerp(1, .6, p.r)})`;
+      const hue = lerp(275, 222, p.r), light = lerp(52, 70, q.d);
+      ctx.fillStyle = `hsla(${hue} 88% ${light}% / ${lerp(.38, 1, q.d) * tw * lerp(1, .78, p.r)})`;
       const r = p.sz * dpr * q.f * lerp(.7, 1.3, q.d); ctx.fillRect(q.x - r / 2, q.y - r / 2, r, r);
     }
   };
