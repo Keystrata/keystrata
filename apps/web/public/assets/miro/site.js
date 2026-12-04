@@ -17,6 +17,29 @@ btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expand
 menu.addEventListener('click', (e) => { if (e.target.closest('a')) { btn.setAttribute('aria-expanded', 'false'); menu.hidden = true; } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { btn.click(); btn.focus(); } });
 
+/* ---------------- headings: split into words that rise out of a mask */
+$$('.hero__title, h2.big, .guides__cap, .guides__lead, .newscard h2').forEach((el) => {
+  let i = 0;
+  const walk = (node) => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.append(' '); return; }
+          const wd = document.createElement('span'); wd.className = 'wd';
+          const inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', i++);
+          wd.append(inner); frag.append(wd);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
+    }
+  };
+  walk(el);
+  el.classList.add('split');
+  if (!el.matches('[data-rise],[data-reveal]')) el.setAttribute('data-rise', '');
+});
+
 /* ---------------- entrances: the hero on load (staggered), the rest as they enter */
 $$('.hero [data-rise]').forEach((el, i) => setTimeout(() => el.classList.add('is-in'), reduce ? 0 : 150 + i * 120));
 const io = new IntersectionObserver((entries) => {
@@ -202,72 +225,85 @@ function makeWave(cv) {
   };
 }
 
-// the worker network behind a section: a quiet grid of machines; some take a prompt (a lavender pulse),
-// and a dot travels to them from the hub, the way the coordinator routes each prompt to one machine
-function makeNet(cv, opts = {}) {
+
+// the page's background: a particle galaxy around the same axis as the hero helix, turning at the helix's
+// speed (time and scroll), inner stars faster than outer ones, with three faint orbits and a comet on each
+function makeVortex(cv) {
   if (!cv) return () => {};
-  const gap = opts.gap || 34, hubX = opts.hubX ?? .66, hubY = opts.hubY ?? .48;
-  let s = opts.seed || 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  let nodes = [], cols = 0, rows = 0, routes = [], next = 0;
-  visIO.observe(cv);
+  let s = 29; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const stars = Array.from({ length: 1100 }, (_, i) => {
+    const r = Math.pow(rnd(), .7) * .95 + .05, arm = i % 3;
+    return { r, a: arm * 2.094 + Math.log(r) * 2.4 + (rnd() - .5) * .9, y: (rnd() - .5) * .09 * (1.2 - r), sz: .7 + rnd() * 1.9, tw: rnd() * 6.28 };
+  });
+  const rings = [.42, .66, .9];
   return (time, scroll) => {
-    if (visible.get(cv) === false) return;
-    const { w, h, dpr, ctx } = fit(cv), g = gap * dpr;
-    const c = Math.ceil(w / g) + 1, r = Math.ceil(h / g) + 1;
-    if (c !== cols || r !== rows) {
-      cols = c; rows = r; nodes = [];
-      for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) nodes.push({ i, j, ph: rnd() * 6.28, on: rnd() < .06 });
-      routes = [];
-    }
+    const { w, h, dpr, ctx } = fit(cv), vhh = h / dpr, narrow = w / dpr < 700;
     ctx.clearRect(0, 0, w, h);
-    const hx = w * hubX, hy = h * hubY, rad = Math.max(w, h) * .62, off = (scroll * .04 * dpr) % g;
-    const fall = (x, y) => Math.max(0, 1 - Math.hypot((x - hx) / rad, (y - hy) / (rad * .8)));
-    for (const n of nodes) {
-      const x = n.i * g, y = n.j * g - off, f = fall(x, y);
-      if (f <= 0) continue;
-      if (n.on) {
-        const p = (Math.sin(time * .0016 + n.ph) + 1) / 2;
-        ctx.fillStyle = `rgba(142,124,246,${(.25 + p * .55) * f})`;
-        ctx.beginPath(); ctx.arc(x, y, (1.6 + p * 1.2) * dpr, 0, 6.29); ctx.fill();
-        ctx.strokeStyle = `rgba(142,124,246,${(1 - p) * .35 * f})`; ctx.lineWidth = dpr;
-        ctx.beginPath(); ctx.arc(x, y, (3 + p * 9) * dpr, 0, 6.29); ctx.stroke();
-      } else {
-        ctx.fillStyle = `rgba(20,20,40,${.13 * f})`;
-        ctx.fillRect(x - .7 * dpr, y - .7 * dpr, 1.4 * dpr, 1.4 * dpr);
+    const R = Math.max(w, h) * (narrow ? .7 : .52), spin = time * .00035 + scroll * .0025;
+    const sway = scroll / (vhh * 1.6);
+    const cx = w * (narrow ? .7 : (.5 + .16 * Math.cos(sway))), cy = h * (.5 + .06 * Math.sin(sway * .7));
+    const tilt = 1.12 + .22 * Math.sin(scroll / (vhh * 2.2)), ct = Math.cos(tilt), st = Math.sin(tilt);
+    const roll = -.35 + .2 * Math.sin(sway * .5), cr = Math.cos(roll), sr = Math.sin(roll);
+    const proj = (x, y, z) => {
+      const y2 = y * ct - z * st, z2 = y * st + z * ct, f = 1 / (1 + z2 / (R * 2.4));
+      const px = x * f, py = y2 * f;
+      return { x: cx + px * cr - py * sr, y: cy + px * sr + py * cr, d: clamp(.5 - z2 / (R * 2)), f };
+    };
+    for (const ring of rings) {
+      ctx.beginPath();
+      for (let k = 0; k <= 96; k++) { const t = k / 96 * 6.2832, q = proj(Math.cos(t) * ring * R, 0, Math.sin(t) * ring * R); if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
+      ctx.strokeStyle = 'rgba(142,124,246,.14)'; ctx.lineWidth = dpr; ctx.stroke();
+      const ca = spin * (1.6 / Math.sqrt(ring)) + ring * 9;
+      for (let k = 0; k < 14; k++) {
+        const t = ca - k * .028, q = proj(Math.cos(t) * ring * R, 0, Math.sin(t) * ring * R), al = (1 - k / 14) * (.25 + q.d * .6);
+        ctx.fillStyle = `hsla(${lerp(275, 222, ring)} 85% 66% / ${al})`;
+        const r = (2.6 - k * .14) * dpr * q.f; ctx.fillRect(q.x - r / 2, q.y - r / 2, r, r);
       }
     }
-    if (time > next && !reduce) {
-      const lit = nodes.filter((n) => n.on && fall(n.i * g, n.j * g - off) > .25);
-      if (lit.length) routes.push({ n: lit[Math.floor(rnd() * lit.length)], t0: time });
-      next = time + 700 + rnd() * 900;
-    }
-    routes = routes.filter((rt) => time - rt.t0 < 1800);
-    for (const rt of routes) {
-      const k = (time - rt.t0) / 1400, x = rt.n.i * g, y = rt.n.j * g - off, a = Math.min(1, 1.8 - k);
-      // an L-shaped path, like a trace on a board
-      const mx = x, my = hy, len1 = Math.abs(mx - hx), len2 = Math.abs(y - my), L = len1 + len2, d = Math.min(1, k) * L;
-      ctx.strokeStyle = `rgba(142,124,246,${.22 * a})`; ctx.lineWidth = dpr;
-      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(mx, my); ctx.lineTo(x, y); ctx.stroke();
-      const px = d < len1 ? hx + Math.sign(mx - hx) * d : mx, py = d < len1 ? hy : my + Math.sign(y - my) * (d - len1);
-      ctx.fillStyle = `rgba(110,90,240,${a})`;
-      ctx.beginPath(); ctx.arc(px, py, 2.4 * dpr, 0, 6.29); ctx.fill();
+    const count = narrow ? 600 : stars.length;
+    for (let i = 0; i < count; i++) {
+      const p = stars[i], a = p.a + spin * (.9 / Math.sqrt(p.r));
+      const q = proj(Math.cos(a) * p.r * R, p.y * R, Math.sin(a) * p.r * R);
+      if (q.x < -10 || q.y < -10 || q.x > w + 10 || q.y > h + 10) continue;
+      const tw = .75 + .25 * Math.sin(time * .002 + p.tw);
+      const hue = lerp(275, 222, p.r), light = lerp(60, 80, q.d);
+      ctx.fillStyle = `hsla(${hue} 80% ${light}% / ${lerp(.2, .8, q.d) * tw * lerp(1, .6, p.r)})`;
+      const r = p.sz * dpr * q.f * lerp(.7, 1.3, q.d); ctx.fillRect(q.x - r / 2, q.y - r / 2, r, r);
     }
   };
 }
 
 const draws = [
-  ...$$('[data-net]').map((cv, i) => makeNet(cv, { seed: 11 + i * 7, hubX: Number(cv.dataset.hubX ?? .66), hubY: Number(cv.dataset.hubY ?? .48) })),
+  makeVortex($('[data-vortex]')),
   makeHelix($('[data-helix]'), { n: 1500, dust: 260, ax: .64, axNarrow: .78, scale: 1, turns: 2.3, tilt: .1 }),
   makeHelix($('[data-mini-helix]'), { n: 700, dust: 90, ax: .7, axNarrow: .7, scale: .9, turns: 1.6, tilt: .25 }),
   makeGpu($('[data-gpu]')),
   makeWave($('[data-wave]')),
 ];
 
+const progressBar = $('[data-progress]'), heroCopy = $('.hero__copy'), heroHelix = $('[data-helix]');
+const parallax = $$('[data-parallax]');
+const [auraA, auraB] = $$('.bg__aura i');
+
 /* ---------------- one frame loop for everything that follows the scroll */
 let lastY = scrollY, vel = 0;
 function frame(time) {
   const y = scrollY; vel = lerp(vel, y - lastY, .12); lastY = y;
   hdr.classList.toggle('is-scrolled', y > 8);
+
+  const docH = document.documentElement.scrollHeight - vh();
+  progressBar.style.setProperty('--p', (docH > 0 ? clamp(y / docH) : 0).toFixed(4));
+  const hp = reduce ? 0 : clamp(y / (vh() * .85));
+  heroCopy.style.setProperty('--ho', (1 - hp * .9).toFixed(3));
+  heroCopy.style.setProperty('--hy', `${(-hp * 90).toFixed(1)}px`);
+  heroHelix.style.setProperty('--hs', (1 + hp * .18).toFixed(3));
+  if (!reduce) for (const el of parallax) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < -200 || r.top > vh() + 200) continue;
+    el.style.setProperty('--py', `${((r.top + r.height / 2 - vh() / 2) * Number(el.dataset.parallax)).toFixed(1)}px`);
+  }
+  auraA.style.setProperty('--ay', `${(-y * .06).toFixed(1)}px`); auraA.style.setProperty('--ax', `${(Math.sin(y / 900) * 60).toFixed(1)}px`);
+  auraB.style.setProperty('--by', `${(-y * .03).toFixed(1)}px`); auraB.style.setProperty('--bx', `${(Math.cos(y / 1100) * 80).toFixed(1)}px`);
 
   for (const q of marquees) {
     q.x -= q.dir * (reduce ? 0 : .5 + Math.abs(vel) * .35);
@@ -285,6 +321,7 @@ function frame(time) {
   floatCard.style.setProperty('--ty', `${lerp(40, -40, fsp).toFixed(1)}px`);
 
   const media = $('[data-media]'), mp = progress(media);
+  media.style.setProperty('--ms', reduce ? '1' : lerp(.9, 1, clamp(mp * 2.2)).toFixed(3));
   media.style.setProperty('--clip', `${(clamp(1 - mp * 2.2) * 7).toFixed(2)}%`);
 
   if (!wheelPinned) {

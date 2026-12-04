@@ -20,6 +20,7 @@
 <script type="module" src="/assets/miro/site.js"></script>
 </head>
 <body>
+<div class="bg" aria-hidden="true"><div class="bg__aura"><i></i><i></i></div><canvas class="bg__vortex" data-vortex></canvas></div>
 <a class="skip" href="#top">Skip to content</a>
 
 <header class="hdr" data-hdr>
@@ -34,12 +35,12 @@
   <nav class="menu" id="menu" aria-label="Main" data-menu hidden>
     <a href="#mission">Mission</a><a href="#how">How it works</a><a href="#models">Models</a><a href="#history">Roadmap</a><a href="/docs">Docs</a><a href="/app/chat">Open the chat</a>
   </nav>
+  <span class="hdr__progress" data-progress aria-hidden="true"></span>
 </header>
 
 <main id="top">
   <!-- 1. hero: label, two-weight headline, outline pill, particle helix -->
   <section class="hero" data-hero>
-    <canvas class="bg-net" data-net data-hub-x=".66" data-hub-y=".5" aria-hidden="true"></canvas>
     <canvas class="hero__helix" data-helix aria-hidden="true"></canvas>
     <div class="hero__copy">
       <p class="eyebrow" data-rise>PURPOSE OF MIRO</p>
@@ -75,7 +76,7 @@
         <div data-reveal><dt><span data-count="12">0</span></dt><dd>Confirmations before credits land</dd></div>
       </dl>
     </div>
-    <div class="orbit" data-orbit>
+    <div class="orbit" data-parallax="-0.08" data-orbit>
       <p class="orbit__title">Miro's private pipeline</p>
       <div class="orbit__rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <ul class="orbit__dots">
@@ -91,7 +92,7 @@
 
   <!-- 5. features list with workers card -->
   <section class="features">
-    <div class="workers-card" data-reveal>
+    <div class="workers-card" data-reveal data-parallax="0.06">
       <canvas class="workers-card__bg" data-mini-helix aria-hidden="true"></canvas>
       <div class="workers-card__box">
         <div class="avatars" aria-hidden="true"><span style="--h:262">7A</span><span style="--h:200">91</span><span style="--h:320">2B</span></div>
@@ -119,7 +120,6 @@
 
   <!-- 7. how it works: auto-advancing step line -->
   <section class="how" id="how">
-    <canvas class="bg-net" data-net data-hub-x=".5" data-hub-y=".72" aria-hidden="true"></canvas>
     <div class="how__top">
       <h2 class="big" data-rise>How Miro answers<br>your prompt</h2>
       <div class="how__side">
@@ -165,9 +165,9 @@
       <div class="guides__badge"><span class="guides__ico" aria-hidden="true">✶</span><span>Docs and<br>guides</span><a class="pill pill--lav" href="/docs">SEE ALL</a></div>
     </div>
     <ul class="guides__list">
-      <li data-reveal><span class="orb orb--1" aria-hidden="true"><i>+</i></span><h3>Your first<br>private chat</h3><p>What leaves your browser and what never does.</p></li>
-      <li data-reveal><span class="orb orb--2" aria-hidden="true"><i>+</i></span><h3>Running a worker<br>with Ollama</h3><p>From a spare GPU to your first paid job.</p></li>
-      <li data-reveal><span class="orb orb--3" aria-hidden="true"><i>+</i></span><h3>Credits and<br>USDG payouts</h3><p>How the vault splits every deposit on-chain.</p></li>
+      <li data-reveal><span class="orb orb--1" data-parallax="-0.11" aria-hidden="true"><i>+</i></span><h3>Your first<br>private chat</h3><p>What leaves your browser and what never does.</p></li>
+      <li data-reveal><span class="orb orb--2" data-parallax="-0.12" aria-hidden="true"><i>+</i></span><h3>Running a worker<br>with Ollama</h3><p>From a spare GPU to your first paid job.</p></li>
+      <li data-reveal><span class="orb orb--3" data-parallax="-0.13" aria-hidden="true"><i>+</i></span><h3>Credits and<br>USDG payouts</h3><p>How the vault splits every deposit on-chain.</p></li>
     </ul>
   </section>
 
@@ -198,14 +198,13 @@
         <li data-text="Open worker sign-up and hourly Merkle payouts for everyone.">2027 Q1</li>
         <li data-text="More open models and regions as volunteers join.">2027 Q3</li>
       </ol>
-      <figure class="history__fig"><figcaption data-wheel-text>Miro moves to Robinhood Chain mainnet with USDG credits.</figcaption><span class="history__art" aria-hidden="true"></span></figure>
+      <figure class="history__fig" data-parallax="-0.06"><figcaption data-wheel-text>Miro moves to Robinhood Chain mainnet with USDG credits.</figcaption><span class="history__art" aria-hidden="true"></span></figure>
     </div>
   </section>
 </main>
 
 <!-- 12. giant call letters and footer -->
 <footer class="foot">
-  <canvas class="bg-net" data-net data-hub-x=".5" data-hub-y=".4" aria-hidden="true"></canvas>
   <a class="giant" href="/app/chat" data-giant aria-label="Start a chat"><span aria-hidden="true">START A CHAT</span></a>
   <div class="foot__grid">
     <div><a class="hdr__brand" href="#top"><img src="/logo.png" alt="" width="28" height="28"><span>MIRO</span></a><p>Anonymous AI answers from volunteer machines.</p></div>
