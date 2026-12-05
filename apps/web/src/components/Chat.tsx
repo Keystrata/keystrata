@@ -5,7 +5,7 @@ import { limits } from "@wi/config";
 import type { ChatMessage } from "@wi/protocol";
 import { Markdown } from "./Markdown";
 import { stream } from "@/lib/api";
-import { useStatus } from "./StatusBar";
+import { useStatus, useUnavailable } from "./StatusBar";
 
 const CODE_SYSTEM =
   "You are a coding assistant. Answer with correct, idiomatic code in fenced blocks tagged with the language. Keep prose short.";
@@ -22,6 +22,7 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
   const [busy, setBusy] = useState(false);
   const ctrl = useRef<AbortController | null>(null);
 
+  const unavailable = useUnavailable("chat");
   const models = status?.models.chat ?? [];
   useEffect(() => {
     if (!models.includes(model)) setModel(models[0] ?? "");
@@ -84,8 +85,13 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
             <span>
               {mode === "code"
                 ? "Answers come back in fenced code blocks."
-                : "One volunteer worker answers. Nothing is stored."}
+                : "One volunteer worker answers. Keystrata keeps no copy of the conversation."}
             </span>
+            {unavailable && (
+              <p id="chat-why" className="notice">
+                {unavailable}
+              </p>
+            )}
           </div>
         )}
         {msgs.map((m, i) => (
@@ -100,7 +106,7 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
       </div>
       <form className="chat__composer" onSubmit={send}>
         <label htmlFor="prompt" className="muted">
-          Your prompt is sent to one anonymous worker and never stored.
+          Your prompt passes through the coordinator to one worker and is not saved. <a href="/docs#trust">What you are trusting</a>
         </label>
         <textarea
           id="prompt"
@@ -116,9 +122,14 @@ export function Chat({ mode }: { mode: "chat" | "code" }) {
           onChange={(e) => setInput(e.target.value)}
         />
         <div className="row">
-          <button type="submit" disabled={busy || !model}>
+          <button type="submit" disabled={busy || !model} aria-describedby={unavailable ? "chat-why" : undefined}>
             send
           </button>
+          {unavailable && msgs.length > 0 && (
+            <span id="chat-why" className="muted">
+              {unavailable}
+            </span>
+          )}
           {busy && (
             <button type="button" onClick={() => ctrl.current?.abort()}>
               stop

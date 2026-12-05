@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { limits, pricing } from "@wi/config";
 import { stream } from "@/lib/api";
-import { useStatus } from "./StatusBar";
+import { useStatus, useUnavailable } from "./StatusBar";
 
 interface Result {
   prompt: string;
@@ -15,6 +15,7 @@ interface Result {
 export function Generate({ kind }: { kind: "image" | "video" }) {
   const { data: status } = useStatus();
   const qc = useQueryClient();
+  const unavailable = useUnavailable(kind);
   const models = status?.models[kind] ?? [];
   const [model, setModel] = useState("");
   const [seconds, setSeconds] = useState<5 | 8 | 10>(5);
@@ -99,9 +100,16 @@ export function Generate({ kind }: { kind: "image" | "video" }) {
           maxLength={limits.promptMaxChars}
           onChange={(e) => setPrompt(e.target.value)}
         />
-        <button type="submit" disabled={busy || !model}>
-          generate
-        </button>
+        <div className="row">
+          <button type="submit" disabled={busy || !model} aria-describedby={unavailable ? `${kind}-why` : undefined}>
+            generate
+          </button>
+          {unavailable && (
+            <p id={`${kind}-why`} className="notice">
+              {unavailable}
+            </p>
+          )}
+        </div>
       </form>
       <div className="gen__results">
         {results.map((r, i) => (

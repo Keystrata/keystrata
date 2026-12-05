@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Keystrata: anonymous AI chat on volunteer GPUs</title>
-<meta name="description" content="Ask a question, write code or make an image without an account. Volunteer machines run open models and keep nothing you type.">
+<meta name="description" content="Ask a question, write code or make an image without an account. Volunteer machines run open models; Keystrata saves no prompts or answers.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Keystrata: anonymous AI chat on volunteer GPUs">
 <meta property="og:description" content="Chat, code, images and video from open models, with 5 free credits a day and no account.">
@@ -45,7 +45,7 @@
     <div class="hero__copy">
       <p class="eyebrow" data-rise>PURPOSE OF KEYSTRATA</p>
       <h1 class="hero__title" data-rise><span>Private AI answers</span><span class="thin">from volunteer GPUs</span></h1>
-      <p class="hero__lead" data-rise>Nothing you type is kept. Ask a question, write code or make an image; one volunteer machine answers.</p>
+      <p class="hero__lead" data-rise>No account, and no prompt saved. Ask a question, write code or make an image; one volunteer machine answers.</p>
       <a class="pill pill--line" href="/app/chat" data-rise>OPEN THE CHAT</a>
       <p class="hero__live" data-rise data-status="line" aria-live="polite"><span class="hero__dot" aria-hidden="true"></span><span data-status-text>Checking the network</span></p>
     </div>
@@ -57,23 +57,23 @@
     <article class="newscard" data-reveal>
       <span class="newscard__n">01</span>
       <div class="newscard__head"><time datetime="2026-12-04">2026-12-04</time><h2>First anonymous AI network on Robinhood Chain</h2></div>
-      <p>Keystrata is a private inference network: a coordinator hands each prompt to one volunteer worker running an open model, streams the answer back and keeps only the model, time and cost. Credits are paid in USDG and split on-chain, 70% to workers and 30% to buy-back and burn.</p>
+      <p>Keystrata is a private inference network: a coordinator hands each prompt to one volunteer worker running an open model, streams the answer back and saves only the model, time and cost. The coordinator and that worker do see the prompt while it is answered (<a href="/docs#trust">what you are trusting</a>). Credits are paid in USDG and split on-chain, 70% to workers and 30% to buy-back and burn.</p>
     </article>
   </section>
 
   <!-- 3. marquee -->
   <div class="marquee" data-marquee aria-hidden="true">
-    <div class="marquee__track"><span>ANONYMOUS CHAT <i>⊕</i></span><span>/</span><span>VOLUNTEER GPUS <i>⊕</i></span><span>/</span><span>NOTHING STORED <i>⊕</i></span><span>/</span></div>
+    <div class="marquee__track"><span>ANONYMOUS CHAT <i>⊕</i></span><span>/</span><span>VOLUNTEER GPUS <i>⊕</i></span><span>/</span><span>NOTHING SAVED <i>⊕</i></span><span>/</span></div>
   </div>
 
   <!-- 4. mission: text fills as you scroll, counters, orbit diagram -->
   <section class="mission" id="mission">
     <div class="mission__left">
-      <p class="fill" data-fill>Our mission is to give everyone private access to AI, answering every prompt on one volunteer machine and keeping nothing you typed.</p>
+      <p class="fill" data-fill>Our mission is to give everyone private access to AI, answering every prompt on one volunteer machine and saving nothing you typed.</p>
       <dl class="stats">
         <div data-reveal><dt><span data-count="5" data-stat="free">0</span></dt><dd>Free credits a day</dd></div>
         <div data-reveal><dt><span data-count="70" data-stat="worker">0</span>%</dt><dd>Of every payment to workers</dd></div>
-        <div data-reveal><dt><span data-count="0">0</span></dt><dd>Prompts stored on our side</dd></div>
+        <div data-reveal><dt><span data-count="0">0</span></dt><dd>Prompts saved on our side</dd></div>
         <div data-reveal><dt><span data-count="1" data-stat="confirmations">0</span></dt><dd>Confirmations before credits land</dd></div>
       </dl>
     </div>
@@ -124,7 +124,7 @@
       </div>
     </div>
     <ul class="flist">
-      <li data-reveal><span class="flist__ico" aria-hidden="true">+</span><h3>Nothing stored</h3><p>Prompts and answers live in memory and are gone when the stream ends.</p></li>
+      <li data-reveal><span class="flist__ico" aria-hidden="true">+</span><h3>Nothing saved</h3><p>Prompts and answers stay in memory and are gone when the stream ends. The coordinator and one worker see them while they run; <a href="/docs#trust">read the trust model</a>.</p></li>
       <li data-reveal><span class="flist__ico" aria-hidden="true">+</span><h3>Volunteer network</h3><p>Anyone with a GPU and Ollama can serve open models and earn for it.</p></li>
       <li data-reveal><span class="flist__ico" aria-hidden="true">+</span><h3>On-chain payouts</h3><p>Every deposit is split by the vault; workers claim hourly with a Merkle proof.</p></li>
     </ul>

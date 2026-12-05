@@ -243,3 +243,8 @@ figcaption { font-size: 13px; }
 .stack { display: grid; gap: 16px; align-content: start; }
 .docs__brand { display: inline-flex; align-items: center; gap: 10px; }
 .docs__brand::before { content: ""; width: 28px; height: 28px; border-radius: 50%; background: url("/logo.svg") center / contain no-repeat; }
+
+/* why a send or generate button is disabled right now (prelaunch, network down, no worker online) */
+.notice { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; line-height: 1.45; max-width: 46ch; }
+.chat__empty .notice { margin-inline: auto; text-align: center; }
+.row > .notice { margin: 0; }

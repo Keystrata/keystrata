@@ -1,4 +1,14 @@
-import { limits, pricing } from "@wi/config";
+import { chainById, limits, pricing } from "@wi/config";
+
+const chain = chainById(Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? 4663));
+/** an address, linked to the block explorer when the chain has one */
+const Addr = ({ a }: { a: string }) =>
+  chain.explorerUrl ? <a className="mono" href={`${chain.explorerUrl}/address/${a}`}>{a}</a> : <code>{a}</code>;
+const ours = [
+  ["Vault (deposits and the 70/30 split)", process.env.NEXT_PUBLIC_VAULT_ADDRESS],
+  ["Payout distributor (hourly Merkle claims)", process.env.NEXT_PUBLIC_DISTRIBUTOR_ADDRESS],
+  ["Keystrata token", process.env.NEXT_PUBLIC_TOKEN_ADDRESS],
+] as const;
 
 export default function Docs() {
   return (
@@ -16,6 +26,48 @@ export default function Docs() {
         The worker runs the model locally and streams the answer back. Only bookkeeping is stored (model,
         time, cost, status), never content.
       </p>
+      <h2 id="trust">What you are trusting</h2>
+      <p>
+        &ldquo;Nothing saved&rdquo; is a promise about how Keystrata is run, not something the design makes
+        impossible. Be clear on who can read a prompt while it is answered:
+      </p>
+      <ul>
+        <li>
+          <strong>The coordinator</strong> sees your prompt in plain text while it routes it. It keeps it in
+          memory for the length of the answer and writes only model, time, cost and status to its database. You
+          are trusting the operator to run it that way.
+        </li>
+        <li>
+          <strong>The worker</strong> that answers sees the prompt too, because it runs the model. Workers are
+          anonymous volunteers; they never learn who you are, but they could log what they are sent.
+        </li>
+        <li>
+          <strong>Nobody else</strong>: every hop (browser to coordinator, coordinator to worker) runs over TLS, sessions are anonymous cookies, and
+          no account, email or wallet is needed to chat.
+        </li>
+      </ul>
+      <p>So do not send secrets, passwords or personal data you would not show a stranger.</p>
+      <h2 id="contracts">Contracts on {chain.name}</h2>
+      <p>
+        Keystrata&rsquo;s own contracts are deployed at launch. Until then this list says &ldquo;not deployed
+        yet&rdquo;; any other address claiming to be Keystrata is not ours.
+      </p>
+      <ul>
+        {ours.map(([label, addr]) => (
+          <li key={label}>
+            {label}:{" "}
+            {addr ? (
+              <Addr a={addr} />
+            ) : (
+              <em>not deployed yet</em>
+            )}
+          </li>
+        ))}
+        <li>
+          Payment token, not ours: {chain.stablecoin.symbol}{" "}
+          {chain.stablecoin.address ? <Addr a={chain.stablecoin.address} /> : "(a local mock token)"}, the stablecoin credits are bought with.
+        </li>
+      </ul>
       <h2>Pricing</h2>
       <ul>
         <li>1 credit = ${pricing.creditMicroUsd / 1e6}</li>

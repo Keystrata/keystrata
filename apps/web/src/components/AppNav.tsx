@@ -74,7 +74,7 @@ export function AppNav() {
           <Icon name="docs" />
           Docs
         </Link>
-        <p className="app-nav__note">Prompts are never stored.</p>
+        <p className="app-nav__note">Prompts are never saved.</p>
       </div>
     </nav>
   );

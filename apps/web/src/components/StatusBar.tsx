@@ -14,6 +14,21 @@ export function useStatus() {
   });
 }
 
+/**
+ * Why a prompt cannot be sent right now, or null when it can. Shown next to the disabled send button,
+ * so a click never silently does nothing.
+ */
+export function useUnavailable(kind: "chat" | "image" | "video"): string | null {
+  const { data, error, isError, isPending } = useStatus();
+  if (isPrelaunch(error))
+    return "Keystrata has not launched yet. Chat opens once the contracts are live on Robinhood Chain.";
+  if (isError) return "The network is unreachable right now. Try again in a minute.";
+  if (isPending) return "Checking which models are online…";
+  if ((data?.models[kind] ?? []).length === 0)
+    return "No volunteer worker is serving this kind of model right now. Try again in a few minutes.";
+  return null;
+}
+
 export function StatusBar() {
   const { data, isError, error } = useStatus();
   return (
