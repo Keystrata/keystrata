@@ -63,8 +63,8 @@ tar -xzf /tmp/miro-$sha.tgz -C `$dir && rm /tmp/miro-$sha.tgz
 chown -R miro:miro `$dir
 ln -sfn `$dir /opt/miro/current
 systemctl restart miro-web
-if systemctl is-enabled --quiet miro-coordinator; then systemctl restart miro-coordinator; fi
-if systemctl is-enabled --quiet miro-worker; then systemctl restart miro-worker; fi
+if systemctl is-enabled --quiet miro-coordinator 2>/dev/null; then systemctl restart miro-coordinator; fi
+if systemctl is-enabled --quiet miro-worker 2>/dev/null; then systemctl restart miro-worker; fi
 ls -1dt /opt/miro/releases/* | tail -n +4 | xargs -r rm -rf
 sleep 3
 curl -fsS -o /dev/null -w 'web %{http_code}\n' http://127.0.0.1:3400/
