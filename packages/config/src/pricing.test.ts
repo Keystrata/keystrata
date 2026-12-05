@@ -8,6 +8,10 @@ describe("pricing", () => {
     expect(chatTier("qwen2.5:14b")).toBe("medium");
     expect(chatTier("llama3.1:70b")).toBe("large");
     expect(chatTier("mystery")).toBe("small");
+    // mixture of experts: priced by active parameters
+    expect(chatTier("nvidia/nemotron-3.5-lightning-30b-a3b")).toBe("small");
+    expect(chatTier("nvidia/nemotron-3-ultra-550b-a55b")).toBe("large");
+    expect(chatTier("qwen3:30b-a12b")).toBe("medium");
   });
   it("prices", () => {
     expect(priceFor("image", "sd")).toBe(10);

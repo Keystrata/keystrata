@@ -31,9 +31,13 @@ export const limits = {
   jwtTtlSec: 15 * 60,
 } as const;
 
-/** Model tier by parameter count parsed from the model tag (e.g. "llama3.2:3b"). */
+/**
+ * Model tier by parameter count parsed from the model tag (e.g. "llama3.2:3b"). Mixture-of-experts tags
+ * name the active parameters after "a" ("nemotron-3.5-lightning-30b-a3b": 30B total, 3B active per token);
+ * the active count is what each answer costs to run, so it sets the tier.
+ */
 export function chatTier(model: string): keyof typeof pricing.chat {
-  const m = /(\d+(?:\.\d+)?)b\b/i.exec(model);
+  const m = /-a(\d+(?:\.\d+)?)b\b/i.exec(model) ?? /(\d+(?:\.\d+)?)b\b/i.exec(model);
   const b = m ? Number(m[1]) : 3;
   if (b >= 30) return "large";
   if (b >= 10) return "medium";
