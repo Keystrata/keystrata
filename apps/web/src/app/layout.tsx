@@ -5,7 +5,8 @@ import { Providers } from "./providers";
 import "./theme.css";
 
 export const metadata: Metadata = {
-  title: "Keystrata: anonymous AI chat on volunteer GPUs",
+  metadataBase: new URL("https://keystrata.xyz"),
+  title: { default: "Keystrata: anonymous AI chat on volunteer GPUs", template: "%s · Keystrata" },
   description:
     "Anonymous AI chat, code, images and video served by volunteer GPUs. Nothing you type is stored.",
   icons: { icon: "/favicon.png" },

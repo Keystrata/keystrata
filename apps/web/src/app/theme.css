@@ -248,3 +248,7 @@ figcaption { font-size: 13px; }
 .notice { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; line-height: 1.45; max-width: 46ch; }
 .chat__empty .notice { margin-inline: auto; text-align: center; }
 .row > .notice { margin: 0; }
+
+/* copyable shell commands on the worker page */
+.cmd { margin: 8px 0 0; padding: 12px 14px; border-radius: 8px; background: #16161a; color: #e8e8ee; overflow-x: auto; }
+.cmd code, .steps .cmd code { display: block; font-size: 13px; line-height: 1.6; white-space: pre; background: none; color: inherit; border: 0; padding: 0; }

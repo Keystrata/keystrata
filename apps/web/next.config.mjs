@@ -13,7 +13,13 @@ const nextConfig = {
   transpilePackages: ["@wi/config", "@wi/protocol"],
   // the landing page is the static public/index.html (its design kit changes the DOM, so React does not hydrate it)
   async rewrites() {
-    return { beforeFiles: [{ source: "/", destination: "/index.html" }] };
+    return {
+      beforeFiles: [
+        { source: "/", destination: "/index.html" },
+        // browsers ask for /favicon.ico on their own; serve the PNG mark
+        { source: "/favicon.ico", destination: "/favicon.png" },
+      ],
+    };
   },
   async headers() {
     return [

@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import { chainById, limits, pricing } from "@wi/config";
+
+export const metadata: Metadata = {
+  title: "Docs",
+  description: "How Keystrata works, what you are trusting, prices, limits and contract addresses.",
+};
 
 const chain = chainById(Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? 4663));
 /** an address, linked to the block explorer when the chain has one */

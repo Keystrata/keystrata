@@ -33,6 +33,16 @@ interface History {
   withdrawals: { txHash: string; epoch: number; amountMicroUsdc: string; at: number }[] | null;
 }
 
+const BUILD = `git clone https://github.com/Keystrata/keystrata
+cd keystrata
+pnpm install --filter "@wi/worker..."
+pnpm --filter "@wi/worker..." build`;
+const START = `# macOS, Linux
+COORDINATOR_URL=wss://keystrata.xyz/worker node apps/worker/dist/cli.js
+
+# Windows PowerShell
+$env:COORDINATOR_URL="wss://keystrata.xyz/worker"; node apps/worker/dist/cli.js`;
+
 const usd = (micro: string) => Number(formatUnits(BigInt(micro), 6)).toFixed(micro === "0" ? 2 : 4);
 const when = (ms: number) =>
   new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -116,17 +126,35 @@ export default function WorkerPage() {
           claimable every hour.
         </p>
       </div>
+      {!addresses.distributor && (
+        <p className="notice" role="note">
+          Payouts start once Keystrata’s contracts are live on Robinhood Chain. Until then everyone uses free
+          credits, so a worker serves prompts without earning; every job it serves is still counted.
+        </p>
+      )}
       <div className="panel">
         <ol className="steps">
           <li>
-            Install <a href="https://ollama.com">Ollama</a> and pull a model:{" "}
-            <code>ollama pull llama3.2</code>
+            Install <a href="https://ollama.com">Ollama</a>, <a href="https://nodejs.org">Node.js 20+</a> and{" "}
+            <a href="https://pnpm.io/installation">pnpm</a>, then pull a model: <code>ollama pull llama3.2</code>
           </li>
           <li>
-            Start the worker: <code>COORDINATOR_URL=wss://YOUR-API/worker npx wi-worker</code>. It prints a{" "}
-            <em>worker key</em> address.
+            Build the worker from the{" "}
+            <a href="https://github.com/Keystrata/keystrata">open source code</a>:
+            <pre className="cmd">
+              <code>{BUILD}</code>
+            </pre>
+          </li>
+          <li>
+            Print your <em>worker key</em>: <code>node apps/worker/dist/cli.js --print-address</code>
           </li>
           <li>Connect your payout wallet below, sign in, and bind that worker key.</li>
+          <li>
+            Start the worker and leave it running:
+            <pre className="cmd">
+              <code>{START}</code>
+            </pre>
+          </li>
         </ol>
         <Wallet />
         {address && !jwt && (
