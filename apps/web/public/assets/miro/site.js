@@ -1,4 +1,4 @@
-// Miro landing motion: entrance reveals, scroll-linked marquees, text fill, counters, the particle helix,
+// Miro landing motion: entrance reveals, scroll-linked marquees, text fill, counters, the particle key,
 // the floating card, the step line, the media card, the roadmap wheel and the giant letters.
 window.__miro = true;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -249,6 +249,82 @@ function makeHelix(cv, opts) {
   };
 }
 
+// the hero's key: particles sampled from a key silhouette (round bow with a hole, collar, shaft, bit),
+// turning slowly in 3D. Scrolling scrambles it: each dot first swaps toward another dot's place, then
+// flies off and fades, on its own delay, so the key dissolves into noise instead of fading as one piece.
+function makeKey(cv, opts) {
+  if (!cv) return () => {};
+  let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  // silhouette on a small offscreen canvas, 220 x 500 units, key standing upright with the bow on top
+  const KW = 220, KH = 500, off = document.createElement('canvas');
+  off.width = KW; off.height = KH;
+  const o = off.getContext('2d');
+  o.fillStyle = '#000';
+  const bow = new Path2D();
+  bow.arc(110, 92, 86, 0, Math.PI * 2);
+  bow.arc(110, 92, 34, 0, Math.PI * 2, true);
+  o.fill(bow, 'evenodd');
+  o.beginPath(); o.roundRect(66, 172, 88, 26, 8); o.fill();            // collar
+  o.fillRect(95, 190, 30, 290);                                          // shaft
+  o.beginPath(); o.roundRect(95, 468, 30, 22, [0, 0, 10, 10]); o.fill(); // rounded tip
+  for (const [y, len, hgt] of [[372, 50, 26], [408, 34, 20], [436, 56, 30]]) o.fillRect(125, y, len, hgt); // bit teeth
+  const img = o.getImageData(0, 0, KW, KH).data, on = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH && img[(y * KW + x) * 4 + 3] > 128;
+  const edge = [], fill = [];
+  for (let y = 0; y < KH; y += 2) for (let x = 0; x < KW; x += 2) {
+    if (!on(x, y)) continue;
+    (on(x - 3, y) && on(x + 3, y) && on(x, y - 3) && on(x, y + 3) ? fill : edge).push([x, y]);
+  }
+  // crisp outline: edge dots weigh more than their share of the area
+  const N = opts.n, home = [];
+  for (let i = 0; i < N; i++) {
+    const src = rnd() < .5 ? edge : fill, [x, y] = src[Math.floor(rnd() * src.length)];
+    home.push({ x: (x + rnd() * 2 - KW / 2) / KH, y: (y + rnd() * 2 - KH / 2) / KH, z: (rnd() - .5) * .06, sz: 1.1 + rnd() * 1.9 });
+  }
+  for (const p of home) {
+    const other = home[Math.floor(rnd() * N)], a = rnd() * Math.PI * 2;
+    Object.assign(p, { sx: other.x, sy: other.y, dx: Math.cos(a), dy: Math.sin(a), far: .5 + rnd() * .9, delay: rnd() * .45, spin: (rnd() - .5) * 4 });
+  }
+  const dust = Array.from({ length: opts.dust }, () => ({ a: rnd() * 6.28, r: .28 + rnd() * .5, y: rnd() - .5, sz: .4 + rnd() * 1.2, sp: .3 + rnd() * .9 }));
+  const ease = (k) => k * k * (3 - 2 * k);
+  visIO.observe(cv);
+  return (time, scroll) => {
+    if (visible.get(cv) === false) return;
+    const { w, h, dpr, ctx } = fit(cv);
+    ctx.clearRect(0, 0, w, h);
+    const narrow = w / dpr < 700;
+    // on a phone the key sits low and right, smaller and lighter, so it never fights the headline
+    const size = narrow ? Math.min(h * .46, w * .95) : Math.min(h * .78, w * .62);
+    const cx = w * (narrow ? opts.axNarrow : opts.ax), cy = h * (narrow ? .66 : .52), fade = narrow ? .5 : 1, dotScale = narrow ? .75 : 1;
+    const hp = clamp(scroll / (innerHeight * .75));
+    const turn = Math.sin(time * .00045) * .55 + .25, ct = Math.cos(turn), st = Math.sin(turn);
+    const bob = Math.sin(time * .0011) * 6 * dpr, tilt = -.18;
+    const ctl = Math.cos(tilt), stl = Math.sin(tilt);
+    const dot = (x, y, z, sz, t, alpha) => {
+      const light = lerp(46, 66, (z + 1) / 2);
+      ctx.fillStyle = `hsla(${lerp(272, 226, t)} 86% ${light}% / ${fade * alpha * lerp(.55, 1, (z + 1) / 2)})`;
+      const r = dotScale * sz * dpr * lerp(.75, 1.25, (z + 1) / 2);
+      ctx.fillRect(x - r / 2, y - r / 2, r, r);
+    };
+    for (const p of home) {
+      const k = hp <= p.delay ? 0 : ease(clamp((hp - p.delay) / .55));
+      if (k >= 1) continue;
+      // scramble toward another dot's place first, then fly out along the dot's own direction
+      const mix = ease(clamp(k * 2.2));
+      let x = lerp(p.x, p.sx, mix) + p.dx * p.far * k * k, y = lerp(p.y, p.sy, mix) + p.dy * p.far * k * k;
+      const jitter = k * .02; x += Math.sin(time * .01 + p.spin * 9) * jitter; y += Math.cos(time * .012 + p.spin * 7) * jitter;
+      const rx = x * ct + p.z * st, rz = -x * st + p.z * ct;              // turn around the vertical axis
+      const px = rx * ctl - y * stl, py = rx * stl + y * ctl;             // lean the key a little
+      const depth = clamp(rz * 8 + Math.cos(turn) * .3, -1, 1);
+      dot(cx + px * size, cy + py * size + bob, depth, p.sz * (1 + k * .6), p.y + .5, 1 - k);
+    }
+    for (const d of dust) {
+      const a = d.a + time * .00012 * d.sp, drift = (time * .00003 * d.sp + d.r) % 1;
+      const x = Math.cos(a) * d.r * (1 + hp), y = d.y * (1 + hp * .8) - drift * .1, z = Math.sin(a);
+      dot(cx + x * size * .7, cy + y * size + bob, z, d.sz, d.y + .5, (1 - drift) * .7);
+    }
+  };
+}
+
 // a machine's lens: segmented metal rings turning at different speeds
 function makeGpu(cv) {
   visIO.observe(cv);
@@ -340,7 +416,7 @@ function makeVortex(cv) {
 
 const draws = [
   makeVortex($('[data-vortex]')),
-  makeHelix($('[data-helix]'), { n: 1500, dust: 260, ax: .64, axNarrow: .78, scale: 1, turns: 2.3, tilt: .1 }),
+  makeKey($('[data-helix]'), { n: 3400, dust: 140, ax: .66, axNarrow: .72 }),
   makeHelix($('[data-mini-helix]'), { n: 700, dust: 90, ax: .7, axNarrow: .7, scale: .9, turns: 1.6, tilt: .25 }),
   makeGpu($('[data-gpu]')),
   makeWave($('[data-wave]')),
@@ -361,7 +437,7 @@ function frame(time) {
   const hp = reduce ? 0 : clamp(y / (vh() * .85));
   heroCopy.style.setProperty('--ho', (1 - hp * .9).toFixed(3));
   heroCopy.style.setProperty('--hy', `${(-hp * 90).toFixed(1)}px`);
-  heroHelix.style.setProperty('--hs', (1 + hp * .18).toFixed(3));
+  heroHelix.style.setProperty('--hs', (1 + hp * .08).toFixed(3));
   if (!reduce) for (const el of parallax) {
     const r = el.getBoundingClientRect();
     if (r.bottom < -200 || r.top > vh() + 200) continue;
