@@ -1,6 +1,6 @@
-// Miro landing motion: entrance reveals, scroll-linked marquees, text fill, counters, the particle key,
+// Keystrata landing motion: entrance reveals, scroll-linked marquees, text fill, counters, the particle key,
 // the floating card, the step line, the media card, the roadmap wheel and the giant letters.
-window.__miro = true;
+window.__keystrata = true;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -206,79 +206,31 @@ function fit(cv) {
 const visible = new WeakMap();
 const visIO = new IntersectionObserver((es) => es.forEach((e) => visible.set(e.target, e.isIntersecting)));
 
-// a particle double helix: two strands, rungs between them, and dust that drifts off the middle
-function makeHelix(cv, opts) {
-  const N = opts.n, seeds = [];
-  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < N; i++) seeds.push({ t: i / N, ox: rnd() - .5, oy: rnd() - .5, sz: .5 + rnd() * 1.7, k: rnd() });
-  const dust = Array.from({ length: opts.dust }, () => ({ t: rnd(), a: rnd() * 6.28, d: rnd(), sz: .4 + rnd() * 1.3, sp: .2 + rnd() * .8 }));
-  visIO.observe(cv);
-  return (time, scroll) => {
-    if (visible.get(cv) === false) return;
-    const { w, h, dpr, ctx } = fit(cv);
-    ctx.clearRect(0, 0, w, h);
-    const narrow = w / dpr < 700;
-    const ax = w * (narrow ? opts.axNarrow : opts.ax), R = Math.min(w * (narrow ? .2 : .1), 150 * dpr) * opts.scale;
-    const turns = opts.turns, spin = time * .00035 + scroll * .0025;
-    const top = -h * .08, bot = h * 1.08, tilt = opts.tilt * w;
-    const point = (t, phase) => {
-      const a = t * Math.PI * 2 * turns + spin + phase;
-      const y = lerp(top, bot, t), x = ax + (t - .5) * tilt + Math.sin(t * 2.6 + .6) * w * .025 + Math.cos(a) * R;
-      return { x, y, z: Math.sin(a) };
-    };
-    const dot = (x, y, z, sz, t, alpha) => {
-      const hue = lerp(275, 222, t), light = lerp(58, 78, (z + 1) / 2);
-      ctx.fillStyle = `hsla(${hue} 80% ${light}% / ${alpha * lerp(.25, .95, (z + 1) / 2)})`;
-      const r = sz * dpr * lerp(.7, 1.25, (z + 1) / 2);
-      ctx.fillRect(x - r / 2, y - r / 2, r, r);
-    };
-    for (const p of seeds) {
-      const strand = p.k < .5 ? 0 : Math.PI, q = point(p.t, strand);
-      // the middle of the helix frays into dust, as in a scan
-      const fray = Math.exp(-Math.pow((p.t - .48) / .12, 2)) * 26 * dpr;
-      dot(q.x + p.ox * (6 * dpr + fray), q.y + p.oy * (6 * dpr + fray), q.z, p.sz, p.t, 1);
-    }
-    for (let t = 0; t < 1; t += 1 / (turns * 10)) {
-      const a = point(t, 0), b = point(t, Math.PI);
-      for (let k = 1; k < 9; k++) { const u = k / 9; dot(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u), 1.1, t, .7); }
-    }
-    for (const d of dust) {
-      const q = point(d.t, d.a), drift = ((time * .00004 * d.sp + d.d) % 1) * 90 * dpr;
-      dot(q.x + Math.cos(d.a) * drift, q.y - drift * .6, q.z, d.sz, d.t, 1 - drift / (90 * dpr));
-    }
-  };
-}
+// the Keystrata mark as SVG path data (same shape as /logo.svg, 64 x 64 units)
+const MARK = 'M32 1 41.2 22.8 63 32 41.2 41.2 32 63 22.8 41.2 1 32 22.8 22.8Z M32 21.8a6.4 6.4 0 0 0-3.1 12L27.2 43h9.6l-1.7-9.2A6.4 6.4 0 0 0 32 21.8Z';
 
-// the hero's key: particles sampled from a key silhouette (round bow with a hole, collar, shaft, bit),
-// turning slowly in 3D. Scrolling scrambles it: each dot first swaps toward another dot's place, then
-// flies off and fades, on its own delay, so the key dissolves into noise instead of fading as one piece.
-function makeKey(cv, opts) {
+// a particle picture of a silhouette drawn on a small offscreen canvas, turning slowly in 3D.
+// With `scatter`, scrolling scrambles it: each dot first swaps toward another dot's place, then flies off
+// and fades on its own delay, so the shape dissolves into noise instead of fading as one piece.
+function makeShape(cv, opts) {
   if (!cv) return () => {};
-  let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  // silhouette on a small offscreen canvas, 220 x 500 units, key standing upright with the bow on top
-  const KW = 220, KH = 500, off = document.createElement('canvas');
-  off.width = KW; off.height = KH;
+  let s = opts.seed || 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const { W, H } = opts, off = document.createElement('canvas');
+  off.width = W; off.height = H;
   const o = off.getContext('2d');
   o.fillStyle = '#000';
-  const bow = new Path2D();
-  bow.arc(110, 92, 86, 0, Math.PI * 2);
-  bow.arc(110, 92, 34, 0, Math.PI * 2, true);
-  o.fill(bow, 'evenodd');
-  o.beginPath(); o.roundRect(66, 172, 88, 26, 8); o.fill();            // collar
-  o.fillRect(95, 190, 30, 290);                                          // shaft
-  o.beginPath(); o.roundRect(95, 468, 30, 22, [0, 0, 10, 10]); o.fill(); // rounded tip
-  for (const [y, len, hgt] of [[372, 50, 26], [408, 34, 20], [436, 56, 30]]) o.fillRect(125, y, len, hgt); // bit teeth
-  const img = o.getImageData(0, 0, KW, KH).data, on = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH && img[(y * KW + x) * 4 + 3] > 128;
+  opts.draw(o);
+  const img = o.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && img[(y * W + x) * 4 + 3] > 128;
   const edge = [], fill = [];
-  for (let y = 0; y < KH; y += 2) for (let x = 0; x < KW; x += 2) {
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
     if (!on(x, y)) continue;
     (on(x - 3, y) && on(x + 3, y) && on(x, y - 3) && on(x, y + 3) ? fill : edge).push([x, y]);
   }
   // crisp outline: edge dots weigh more than their share of the area
-  const N = opts.n, home = [];
+  const N = opts.n, home = [], unit = Math.max(W, H);
   for (let i = 0; i < N; i++) {
     const src = rnd() < .5 ? edge : fill, [x, y] = src[Math.floor(rnd() * src.length)];
-    home.push({ x: (x + rnd() * 2 - KW / 2) / KH, y: (y + rnd() * 2 - KH / 2) / KH, z: (rnd() - .5) * .06, sz: 1.1 + rnd() * 1.9 });
+    home.push({ x: (x + rnd() * 2 - W / 2) / unit, y: (y + rnd() * 2 - H / 2) / unit, z: (rnd() - .5) * .06, sz: 1.1 + rnd() * 1.9 });
   }
   for (const p of home) {
     const other = home[Math.floor(rnd() * N)], a = rnd() * Math.PI * 2;
@@ -286,21 +238,19 @@ function makeKey(cv, opts) {
   }
   const dust = Array.from({ length: opts.dust }, () => ({ a: rnd() * 6.28, r: .28 + rnd() * .5, y: rnd() - .5, sz: .4 + rnd() * 1.2, sp: .3 + rnd() * .9 }));
   const ease = (k) => k * k * (3 - 2 * k);
+  const [l0, l1] = opts.light || [46, 66];
   visIO.observe(cv);
   return (time, scroll) => {
     if (visible.get(cv) === false) return;
     const { w, h, dpr, ctx } = fit(cv);
     ctx.clearRect(0, 0, w, h);
-    const narrow = w / dpr < 700;
-    // on a phone the key sits low and right, smaller and lighter, so it never fights the headline
-    const size = narrow ? Math.min(h * .46, w * .95) : Math.min(h * .78, w * .62);
-    const cx = w * (narrow ? opts.axNarrow : opts.ax), cy = h * (narrow ? .66 : .52), fade = narrow ? .5 : 1, dotScale = narrow ? .75 : 1;
-    const hp = clamp(scroll / (innerHeight * .75));
-    const turn = Math.sin(time * .00045) * .55 + .25, ct = Math.cos(turn), st = Math.sin(turn);
-    const bob = Math.sin(time * .0011) * 6 * dpr, tilt = -.18;
+    const { size, cx, cy, fade = 1, dotScale = 1 } = opts.layout(w, h, dpr, w / dpr < 700);
+    const hp = opts.scatter ? clamp(scroll / (innerHeight * .75)) : 0;
+    const turn = Math.sin(time * .00045) * (opts.swing ?? .55) + (opts.turn0 ?? .25), ct = Math.cos(turn), st = Math.sin(turn);
+    const bob = Math.sin(time * .0011) * 6 * dpr, tilt = opts.tilt ?? -.18;
     const ctl = Math.cos(tilt), stl = Math.sin(tilt);
     const dot = (x, y, z, sz, t, alpha) => {
-      const light = lerp(46, 66, (z + 1) / 2);
+      const light = lerp(l0, l1, (z + 1) / 2);
       ctx.fillStyle = `hsla(${lerp(272, 226, t)} 86% ${light}% / ${fade * alpha * lerp(.55, 1, (z + 1) / 2)})`;
       const r = dotScale * sz * dpr * lerp(.75, 1.25, (z + 1) / 2);
       ctx.fillRect(x - r / 2, y - r / 2, r, r);
@@ -313,7 +263,7 @@ function makeKey(cv, opts) {
       let x = lerp(p.x, p.sx, mix) + p.dx * p.far * k * k, y = lerp(p.y, p.sy, mix) + p.dy * p.far * k * k;
       const jitter = k * .02; x += Math.sin(time * .01 + p.spin * 9) * jitter; y += Math.cos(time * .012 + p.spin * 7) * jitter;
       const rx = x * ct + p.z * st, rz = -x * st + p.z * ct;              // turn around the vertical axis
-      const px = rx * ctl - y * stl, py = rx * stl + y * ctl;             // lean the key a little
+      const px = rx * ctl - y * stl, py = rx * stl + y * ctl;             // lean a little
       const depth = clamp(rz * 8 + Math.cos(turn) * .3, -1, 1);
       dot(cx + px * size, cy + py * size + bob, depth, p.sz * (1 + k * .6), p.y + .5, 1 - k);
     }
@@ -322,6 +272,60 @@ function makeKey(cv, opts) {
       const x = Math.cos(a) * d.r * (1 + hp), y = d.y * (1 + hp * .8) - drift * .1, z = Math.sin(a);
       dot(cx + x * size * .7, cy + y * size + bob, z, d.sz, d.y + .5, (1 - drift) * .7);
     }
+  };
+}
+
+// the hero: a key standing upright (round bow with a hole, collar, shaft, three-tooth bit) that scatters on scroll
+const drawKey = (o) => {
+  const bow = new Path2D();
+  bow.arc(110, 92, 86, 0, Math.PI * 2);
+  bow.arc(110, 92, 34, 0, Math.PI * 2, true);
+  o.fill(bow, 'evenodd');
+  o.beginPath(); o.roundRect(66, 172, 88, 26, 8); o.fill();            // collar
+  o.fillRect(95, 190, 30, 290);                                          // shaft
+  o.beginPath(); o.roundRect(95, 468, 30, 22, [0, 0, 10, 10]); o.fill(); // rounded tip
+  for (const [y, len, hgt] of [[372, 50, 26], [408, 34, 20], [436, 56, 30]]) o.fillRect(125, y, len, hgt); // bit teeth
+};
+// the workers card: the Keystrata mark, drawn from the logo's own path
+const drawMark = (o) => { o.scale(4, 4); o.fill(new Path2D(MARK), 'evenodd'); };
+
+// the roadmap card: "strata", translucent plates stacked in isometric view and drifting apart and back,
+// with the Keystrata mark floating above the top plate
+function makeStrata(cv) {
+  if (!cv) return () => {};
+  const mark = new Path2D(MARK);
+  visIO.observe(cv);
+  return (time) => {
+    if (visible.get(cv) === false) return;
+    const { w, h, dpr, ctx } = fit(cv);
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * .5, base = h * .8, R = Math.min(w * .32, h * .4), layers = 5;
+    const breathe = (Math.sin(time * .0009) + 1) / 2;
+    for (let i = 0; i < layers; i++) {
+      const gap = R * (.15 + breathe * .05), y = base - i * gap;
+      const k = i / (layers - 1);
+      // an isometric plate: a rhombus with a thin front edge for thickness
+      const plate = (dy) => { ctx.beginPath(); ctx.moveTo(cx, y - R * .5 + dy); ctx.lineTo(cx + R, y + dy); ctx.lineTo(cx, y + R * .5 + dy); ctx.lineTo(cx - R, y + dy); ctx.closePath(); };
+      plate(R * .05); ctx.fillStyle = `hsla(${lerp(234, 268, k)} 60% ${lerp(42, 58, k)}% / .55)`; ctx.fill();
+      plate(0);
+      const g = ctx.createLinearGradient(cx - R, y - R * .5, cx + R, y + R * .5);
+      g.addColorStop(0, `hsla(${lerp(228, 262, k)} 90% ${lerp(78, 86, k)}% / ${lerp(.55, .85, k)})`);
+      g.addColorStop(1, `hsla(${lerp(246, 276, k)} 80% ${lerp(62, 72, k)}% / ${lerp(.5, .8, k)})`);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${lerp(.35, .7, k)})`; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+    }
+    // the mark above the top plate, with a soft glow under it
+    const top = base - (layers - 1) * R * (.15 + breathe * .05), ms = R * .8 / 64, my = top - R * .58 + Math.sin(time * .0013) * 5 * dpr;
+    const glow = ctx.createRadialGradient(cx, top, 0, cx, top, R * .7);
+    glow.addColorStop(0, 'rgba(142,124,246,.45)'); glow.addColorStop(1, 'rgba(142,124,246,0)');
+    ctx.fillStyle = glow; ctx.fillRect(cx - R, top - R, R * 2, R * 2);
+    ctx.save();
+    ctx.translate(cx - 32 * ms, my - 32 * ms); ctx.scale(ms, ms);
+    const mg = ctx.createLinearGradient(14, 4, 50, 60);
+    mg.addColorStop(0, '#a796ff'); mg.addColorStop(.55, '#8e7cf6'); mg.addColorStop(1, '#5b45e0');
+    ctx.shadowColor = 'rgba(60,40,160,.35)'; ctx.shadowBlur = 18 * dpr / ms; ctx.shadowOffsetY = 8 * dpr / ms;
+    ctx.fillStyle = mg; ctx.fill(mark, 'evenodd');
+    ctx.restore();
   };
 }
 
@@ -367,7 +371,7 @@ function makeWave(cv) {
 }
 
 
-// the page's background: a particle galaxy around the same axis as the hero helix, turning at the helix's
+// the page's background: a particle galaxy around the same axis as the hero key, turning at the key's
 // speed (time and scroll), inner stars faster than outer ones, with three faint orbits and a comet on each
 function makeVortex(cv) {
   if (!cv) return () => {};
@@ -416,8 +420,18 @@ function makeVortex(cv) {
 
 const draws = [
   makeVortex($('[data-vortex]')),
-  makeKey($('[data-helix]'), { n: 3400, dust: 140, ax: .66, axNarrow: .72 }),
-  makeHelix($('[data-mini-helix]'), { n: 700, dust: 90, ax: .7, axNarrow: .7, scale: .9, turns: 1.6, tilt: .25 }),
+  // on a phone the key sits low and right, smaller and lighter, so it never fights the headline
+  makeShape($('[data-helix]'), {
+    W: 220, H: 500, draw: drawKey, n: 3400, dust: 140, scatter: true,
+    layout: (w, h, dpr, narrow) => narrow
+      ? { size: Math.min(h * .46, w * .95), cx: w * .72, cy: h * .66, fade: .5, dotScale: .75 }
+      : { size: Math.min(h * .78, w * .62), cx: w * .66, cy: h * .52 },
+  }),
+  makeShape($('[data-mark]'), {
+    W: 256, H: 256, draw: drawMark, n: 1500, dust: 70, seed: 23, light: [62, 84], tilt: 0, swing: .7, turn0: 0,
+    layout: (w, h) => ({ size: Math.min(h * .78, w * .5), cx: w * .68, cy: h * .46, dotScale: .9 }),
+  }),
+  makeStrata($('[data-strata]')),
   makeGpu($('[data-gpu]')),
   makeWave($('[data-wave]')),
 ];

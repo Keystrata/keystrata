@@ -42,7 +42,7 @@ async function ensureSession(ip: string | undefined, fresh = false): Promise<{ s
   return { session, reused: false };
 }
 
-/** Before launch the coordinator is not running yet: MIRO_PRELAUNCH=1 (server env, read at runtime) says so plainly. */
+/** Before launch the coordinator is not running yet: KEYSTRATA_PRELAUNCH=1 (server env, read at runtime) says so plainly. */
 const prelaunch = () =>
   Response.json(
     { title: "launching soon", status: 503, prelaunch: true },
@@ -54,7 +54,7 @@ const unavailable = () =>
 async function forward(req: NextRequest, path: string[]) {
   const p = path.join("/");
   if (!ALLOWED.test(p)) return Response.json({ title: "not found", status: 404 }, { status: 404 });
-  if (process.env.MIRO_PRELAUNCH === "1") return prelaunch();
+  if (process.env.KEYSTRATA_PRELAUNCH === "1") return prelaunch();
   try {
     return await forwardUpstream(req, p);
   } catch (err) {

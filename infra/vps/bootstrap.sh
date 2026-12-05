@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of Miro on a shared Ubuntu VPS that already runs Caddy, PostgreSQL 16 and Node 22.
+# One-time setup of Keystrata on a shared Ubuntu VPS that already runs Caddy, PostgreSQL 16 and Node 22.
 # Run as root from the folder holding this script. Safe to re-run: it never overwrites secrets or env files.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -39,8 +39,8 @@ chown root:miro /etc/miro/coordinator.env && chmod 640 /etc/miro/coordinator.env
 
 # web env: server-side only (NEXT_PUBLIC_* values are baked in at build time)
 if [ ! -f /etc/miro/web.env ]; then
-  # MIRO_PRELAUNCH=1: the site says "launching soon" instead of calling the coordinator; delete the line at launch
-  printf 'COORDINATOR_URL=http://127.0.0.1:4410\nMIRO_PRELAUNCH=1\n' > /etc/miro/web.env
+  # KEYSTRATA_PRELAUNCH=1: the site says "launching soon" instead of calling the coordinator; delete the line at launch
+  printf 'COORDINATOR_URL=http://127.0.0.1:4410\nKEYSTRATA_PRELAUNCH=1\n' > /etc/miro/web.env
 fi
 chown root:miro /etc/miro/web.env && chmod 640 /etc/miro/web.env
 

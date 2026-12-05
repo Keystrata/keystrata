@@ -1,6 +1,6 @@
-# /etc/systemd/system/miro-web.service: the Miro web app (Next.js standalone) behind Caddy on keystrata.xyz.
+# /etc/systemd/system/miro-web.service: the Keystrata web app (Next.js standalone) behind Caddy on keystrata.xyz.
 [Unit]
-Description=Miro web (keystrata.xyz) on 127.0.0.1:3400
+Description=Keystrata web (keystrata.xyz) on 127.0.0.1:3400
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=300

@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, api, type Status } from "@/lib/api";
 
-/** True when the web app answers "launching soon" (MIRO_PRELAUNCH=1 on the server, coordinator not live yet). */
+/** True when the web app answers "launching soon" (KEYSTRATA_PRELAUNCH=1 on the server, coordinator not live yet). */
 export const isPrelaunch = (err: unknown) => err instanceof ApiError && err.status === 503 && err.body.prelaunch === true;
 
 export function useStatus() {

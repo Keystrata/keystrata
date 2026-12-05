@@ -1,4 +1,4 @@
-# Builds Miro from a committed revision and ships it to the VPS as a new release.
+# Builds Keystrata from a committed revision and ships it to the VPS as a new release.
 #   .\infra\vps\deploy.ps1                      # deploy HEAD
 #   .\infra\vps\deploy.ps1 -Ref v0.2.0          # deploy a tag or commit
 # The build runs from `git archive`, so local .env files and uncommitted changes never reach production.

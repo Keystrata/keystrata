@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Keystrata">
+  <defs>
+    <linearGradient id="ks-fill" x1="14" y1="4" x2="50" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a796ff"/>
+      <stop offset=".55" stop-color="#8e7cf6"/>
+      <stop offset="1" stop-color="#5b45e0"/>
+    </linearGradient>
+  </defs>
+  <!-- Keystrata mark: a four-point compass star with a keyhole cut through its centre -->
+  <path fill="url(#ks-fill)" fill-rule="evenodd" d="M32 1 41.2 22.8 63 32 41.2 41.2 32 63 22.8 41.2 1 32 22.8 22.8Z M32 21.8a6.4 6.4 0 0 0-3.1 12L27.2 43h9.6l-1.7-9.2A6.4 6.4 0 0 0 32 21.8Z"/>
+</svg>

@@ -1,4 +1,4 @@
-# web3-inference
+# Keystrata
 
 A private, decentralized AI inference network. Anonymous users send prompts. A coordinator hands each job to a volunteer worker (Ollama / Stable Diffusion / video backend) and streams the answer back. Users pay with credits bought on-chain in a USD stablecoin (USDG on Robinhood Chain mainnet, MockUSDC on anvil) or the protocol token, and the payment split happens on-chain at deposit time (70% workers / 30% buy-back-and-burn). Workers claim the stablecoin through Merkle proofs.
 
@@ -191,7 +191,7 @@ Going live on mainnet after the contract deploy:
 1. Copy `packages/contracts/deployments/4663.json` to `/etc/miro/deployments/4663.json` on the server (`chown root:miro`, `chmod 640`).
 2. Fill the three addresses in `infra/vps/web.build.env`, commit, and run `deploy.ps1` (the addresses are baked into the web bundle).
 3. `systemctl enable --now miro-coordinator`, then check `journalctl -u miro-coordinator`.
-4. Delete the `MIRO_PRELAUNCH=1` line from `/etc/miro/web.env` and `systemctl restart miro-web`. Until then the site shows "Launching soon on Robinhood Chain" and the API answers 503 `{"prelaunch": true}`.
+4. Delete the `KEYSTRATA_PRELAUNCH=1` line from `/etc/miro/web.env` and `systemctl restart miro-web`. Until then the site shows "Launching soon on Robinhood Chain" and the API answers 503 `{"prelaunch": true}`.
 
 ### Before real users
 

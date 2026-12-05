@@ -1,4 +1,4 @@
-# Miro on keystrata.xyz: Caddy terminates TLS -> miro-web.service on 127.0.0.1:3400.
+# Keystrata on keystrata.xyz: Caddy terminates TLS -> miro-web.service on 127.0.0.1:3400.
 # The browser reaches the coordinator through the web app's /api/c/* proxy, so the coordinator stays private.
 # Once miro-coordinator.service runs, workers connect over wss://keystrata.xyz/worker (the handle block below).
 keystrata.xyz {

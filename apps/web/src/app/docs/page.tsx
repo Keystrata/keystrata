@@ -5,7 +5,7 @@ export default function Docs() {
     <main className="docs">
       <div className="docs__top">
         <a href="/" className="docs__brand">
-          Miro
+          Keystrata
         </a>
         <a href="/app/chat">Open the chat</a>
       </div>
