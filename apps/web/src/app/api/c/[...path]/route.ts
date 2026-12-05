@@ -42,9 +42,28 @@ async function ensureSession(ip: string | undefined, fresh = false): Promise<{ s
   return { session, reused: false };
 }
 
+/** Before launch the coordinator is not running yet: MIRO_PRELAUNCH=1 (server env, read at runtime) says so plainly. */
+const prelaunch = () =>
+  Response.json(
+    { title: "launching soon", status: 503, prelaunch: true },
+    { status: 503, headers: { "content-type": "application/problem+json", "retry-after": "300" } },
+  );
+const unavailable = () =>
+  Response.json({ title: "coordinator unavailable", status: 503 }, { status: 503, headers: { "content-type": "application/problem+json", "retry-after": "10" } });
+
 async function forward(req: NextRequest, path: string[]) {
   const p = path.join("/");
   if (!ALLOWED.test(p)) return Response.json({ title: "not found", status: 404 }, { status: 404 });
+  if (process.env.MIRO_PRELAUNCH === "1") return prelaunch();
+  try {
+    return await forwardUpstream(req, p);
+  } catch (err) {
+    if (req.signal.aborted) throw err;
+    return unavailable(); // connection refused or reset: a clean 503 instead of an unhandled 500
+  }
+}
+
+async function forwardUpstream(req: NextRequest, p: string) {
   const ip = clientIp(req);
   const body = req.method === "GET" ? undefined : await req.text(); // read once: a retry re-sends it
   const call = (session: string | null) => {

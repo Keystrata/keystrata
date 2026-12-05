@@ -180,6 +180,11 @@ async function pollStatus() {
   clearTimeout(statusTimer);
   try {
     const r = await fetch('/api/c/v1/status', { cache: 'no-store', headers: { 'x-public-read': '1' } });
+    if (r.status === 503 && (await r.clone().json().catch(() => ({}))).prelaunch) {
+      $('[data-status="line"]').classList.remove('is-up');
+      $('[data-status-text]').textContent = 'Launching soon on Robinhood Chain';
+      return; // nothing changes until launch, so no polling
+    }
     if (!r.ok) throw new Error(String(r.status));
     renderStatus(await r.json());
   } catch {

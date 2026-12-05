@@ -1,16 +1,26 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { api, type Status } from "@/lib/api";
+import { ApiError, api, type Status } from "@/lib/api";
+
+/** True when the web app answers "launching soon" (MIRO_PRELAUNCH=1 on the server, coordinator not live yet). */
+export const isPrelaunch = (err: unknown) => err instanceof ApiError && err.status === 503 && err.body.prelaunch === true;
 
 export function useStatus() {
-  return useQuery({ queryKey: ["status"], queryFn: () => api<Status>("/status"), refetchInterval: 10_000 });
+  return useQuery({
+    queryKey: ["status"],
+    queryFn: () => api<Status>("/status"),
+    refetchInterval: (q) => (isPrelaunch(q.state.error) ? false : 10_000),
+    retry: (n, err) => !isPrelaunch(err) && n < 3,
+  });
 }
 
 export function StatusBar() {
-  const { data, isError } = useStatus();
+  const { data, isError, error } = useStatus();
   return (
     <div className={`statusbar${isError ? " statusbar--down" : ""}`} role="status" aria-live="polite">
-      {isError ? (
+      {isPrelaunch(error) ? (
+        <span>launching soon on Robinhood Chain</span>
+      ) : isError ? (
         <span>network unreachable</span>
       ) : (
         <>

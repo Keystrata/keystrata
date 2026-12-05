@@ -39,7 +39,8 @@ chown root:miro /etc/miro/coordinator.env && chmod 640 /etc/miro/coordinator.env
 
 # web env: server-side only (NEXT_PUBLIC_* values are baked in at build time)
 if [ ! -f /etc/miro/web.env ]; then
-  echo "COORDINATOR_URL=http://127.0.0.1:4410" > /etc/miro/web.env
+  # MIRO_PRELAUNCH=1: the site says "launching soon" instead of calling the coordinator; delete the line at launch
+  printf 'COORDINATOR_URL=http://127.0.0.1:4410\nMIRO_PRELAUNCH=1\n' > /etc/miro/web.env
 fi
 chown root:miro /etc/miro/web.env && chmod 640 /etc/miro/web.env
 
