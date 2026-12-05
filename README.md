@@ -166,6 +166,32 @@ What the script sets up: a `TimelockController` (2-day delay, proposer/executor 
 
 Tested on a local fork of mainnet (`anvil --fork-url https://robinhood.drpc.org --chain-id 4663`, anvil test keys, no real funds): the script deployed, the role checks passed, a 10 USDG deposit split 7 to the distributor and 3 to the timelock, and the coordinator on chain 4663 credited a 5 USDG deposit as 50 credits after 12 confirmations.
 
+### Production server (keystrata.xyz)
+
+The site runs on a shared Ubuntu VPS behind Caddy (TLS) with `infra/vps`:
+
+| Piece | Where |
+|---|---|
+| Web (Next standalone) | `miro-web.service`, 127.0.0.1:3400, release in `/opt/miro/current/web` |
+| Coordinator | `miro-coordinator.service`, 127.0.0.1:4410, installed **disabled** until the mainnet contracts exist |
+| Config and secrets | `/etc/miro/web.env`, `/etc/miro/coordinator.env` (DB password and JWT secret generated on the server, never in git) |
+| Database | PostgreSQL 16 on the server, role and database `miro` |
+| Proxy | Caddy site block `infra/vps/Caddyfile.keystrata`; workers will connect over `wss://keystrata.xyz/worker` |
+
+`infra/vps/bootstrap.sh` ran once on the server. Every release goes out with:
+
+```powershell
+.\infra\vps\deploy.ps1
+```
+
+It builds the committed `HEAD` from `git archive` (local `.env` files never ship), uploads a versioned release to `/opt/miro/releases/<sha>`, switches `current`, restarts the services and keeps the last three releases for rollback (`ln -sfn /opt/miro/releases/<sha> /opt/miro/current`, then restart).
+
+Going live on mainnet after the contract deploy:
+
+1. Copy `packages/contracts/deployments/4663.json` to `/etc/miro/deployments/4663.json` on the server (`chown root:miro`, `chmod 640`).
+2. Fill the three addresses in `infra/vps/web.build.env`, commit, and run `deploy.ps1` (the addresses are baked into the web bundle).
+3. `systemctl enable --now miro-coordinator`, then check `journalctl -u miro-coordinator`.
+
 ### Before real users
 
 - External audit of the contracts (coverage is below the 95% target for the vault and distributor).

@@ -12,11 +12,12 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = (git rev-parse --show-toplevel).Trim()
 $sha = (git -C $repo rev-parse --short $Ref).Trim()
-$work = Join-Path $env:TEMP "miro-build-$sha"
+$work = Join-Path $env:LOCALAPPDATA "mb\$sha"   # short path: node_modules nests deep
+function Remove-Tree($p) { if (Test-Path $p) { cmd /c rd /s /q "\\?\$p" } }
 $ssh = @("-i", $Key, "-o", "BatchMode=yes")
 
 Write-Host "==> building $sha in $work"
-if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+Remove-Tree $work
 New-Item -ItemType Directory $work | Out-Null
 git -C $repo archive --format=tar --output "$work.tar" $Ref
 tar -xf "$work.tar" -C $work
@@ -29,6 +30,8 @@ try {
     $k, $v = $_ -split '=', 2
     Set-Item "env:$($k.Trim())" $v.Trim()
   }
+  # flat node_modules: Windows cannot create the symlinks Next's standalone tracer copies from pnpm's store
+  Add-Content .npmrc "node-linker=hoisted"
   pnpm install --frozen-lockfile
   if ($LASTEXITCODE) { throw "pnpm install failed" }
   pnpm turbo run build --filter=@wi/web... --filter=@wi/coordinator...
@@ -63,7 +66,11 @@ ls -1dt /opt/miro/releases/* | tail -n +4 | xargs -r rm -rf
 sleep 3
 curl -fsS -o /dev/null -w 'web %{http_code}\n' http://127.0.0.1:3400/
 "@
-$remote -replace "`r", "" | ssh @ssh "root@$HostName" "bash -s"
+# ship the script as a file: Windows PowerShell prefixes piped stdin with a BOM, which bash cannot parse
+$script = Join-Path $work "activate.sh"
+[IO.File]::WriteAllText($script, ($remote -replace "`r", ""), (New-Object Text.UTF8Encoding $false))
+scp @ssh $script "root@${HostName}:/tmp/miro-activate-$sha.sh"
+ssh @ssh "root@$HostName" "bash /tmp/miro-activate-$sha.sh; rc=`$?; rm -f /tmp/miro-activate-$sha.sh; exit `$rc"
 if ($LASTEXITCODE) { throw "activation failed" }
-Remove-Item $work -Recurse -Force
+Remove-Tree $work
 Write-Host "==> deployed $sha"
