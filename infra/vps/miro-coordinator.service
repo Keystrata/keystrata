@@ -1,0 +1,31 @@
+# /etc/systemd/system/miro-coordinator.service: the Miro coordinator on Robinhood Chain mainnet.
+# Installed disabled. Enable it only once /etc/miro/deployments/4663.json exists (written by DeployMainnet.s.sol)
+# and /etc/miro/coordinator.env is filled in: NODE_ENV=production refuses to start without them.
+[Unit]
+Description=Miro coordinator (api for keystrata.xyz) on 127.0.0.1:4410
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+User=miro
+Group=miro
+WorkingDirectory=/opt/miro/current/coordinator
+EnvironmentFile=/etc/miro/coordinator.env
+Environment=NODE_ENV=production PORT=4410 HOST=127.0.0.1 NODE_OPTIONS=--max-old-space-size=256
+ExecStart=/usr/bin/node dist/main.js
+Restart=on-failure
+RestartSec=3
+MemoryMax=400M
+MemorySwapMax=0
+CPUWeight=50
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

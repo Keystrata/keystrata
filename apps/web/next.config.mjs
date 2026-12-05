@@ -1,6 +1,12 @@
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // self-contained server bundle (server.js + traced node_modules) for the VPS; trace from the monorepo root
+  output: "standalone",
+  outputFileTracingRoot: resolve(dirname(fileURLToPath(import.meta.url)), "../.."),
   // e2e and local tools load the dev server via 127.0.0.1 rather than localhost
   allowedDevOrigins: ["127.0.0.1"],
   reactStrictMode: true,

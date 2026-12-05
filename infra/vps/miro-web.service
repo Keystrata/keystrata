@@ -1,0 +1,28 @@
+# /etc/systemd/system/miro-web.service: the Miro web app (Next.js standalone) behind Caddy on keystrata.xyz.
+[Unit]
+Description=Miro web (keystrata.xyz) on 127.0.0.1:3400
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+User=miro
+Group=miro
+WorkingDirectory=/opt/miro/current/web
+EnvironmentFile=/etc/miro/web.env
+Environment=NODE_ENV=production PORT=3400 HOSTNAME=127.0.0.1 NODE_OPTIONS=--max-old-space-size=256
+ExecStart=/usr/bin/node apps/web/server.js
+Restart=on-failure
+RestartSec=3
+MemoryMax=400M
+MemorySwapMax=0
+CPUWeight=50
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

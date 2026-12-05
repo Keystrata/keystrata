@@ -1,0 +1,69 @@
+# Builds Miro from a committed revision and ships it to the VPS as a new release.
+#   .\infra\vps\deploy.ps1                      # deploy HEAD
+#   .\infra\vps\deploy.ps1 -Ref v0.2.0          # deploy a tag or commit
+# The build runs from `git archive`, so local .env files and uncommitted changes never reach production.
+# NEXT_PUBLIC_* values are baked into the web bundle: after the mainnet contract deploy, fill them in
+# infra/vps/web.build.env (from packages/contracts/deployments/4663.json) and deploy again.
+param(
+  [string]$Ref = "HEAD",
+  [string]$HostName = "202.155.16.206",
+  [string]$Key = "$env:USERPROFILE\.ssh\id_ed25519_keystrata"
+)
+$ErrorActionPreference = "Stop"
+$repo = (git rev-parse --show-toplevel).Trim()
+$sha = (git -C $repo rev-parse --short $Ref).Trim()
+$work = Join-Path $env:TEMP "miro-build-$sha"
+$ssh = @("-i", $Key, "-o", "BatchMode=yes")
+
+Write-Host "==> building $sha in $work"
+if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+New-Item -ItemType Directory $work | Out-Null
+git -C $repo archive --format=tar --output "$work.tar" $Ref
+tar -xf "$work.tar" -C $work
+Remove-Item "$work.tar"
+
+Push-Location $work
+try {
+  # build-time public config for the web bundle (mainnet; addresses empty until the contracts are deployed)
+  Get-Content (Join-Path $repo "infra/vps/web.build.env") | Where-Object { $_ -match '^\s*NEXT_PUBLIC_\w+=' } | ForEach-Object {
+    $k, $v = $_ -split '=', 2
+    Set-Item "env:$($k.Trim())" $v.Trim()
+  }
+  pnpm install --frozen-lockfile
+  if ($LASTEXITCODE) { throw "pnpm install failed" }
+  pnpm turbo run build --filter=@wi/web... --filter=@wi/coordinator...
+  if ($LASTEXITCODE) { throw "build failed" }
+
+  # assemble the release: web = Next standalone + static + public, coordinator = pnpm deploy (prod deps only)
+  $out = Join-Path $work "release"
+  New-Item -ItemType Directory "$out/web" | Out-Null
+  Copy-Item -Recurse "apps/web/.next/standalone/*" "$out/web"
+  Copy-Item -Recurse "apps/web/.next/static" "$out/web/apps/web/.next/static"
+  Copy-Item -Recurse "apps/web/public" "$out/web/apps/web/public"
+  pnpm --filter @wi/coordinator deploy --prod "$out/coordinator"
+  if ($LASTEXITCODE) { throw "coordinator bundle failed" }
+  tar -czf "$work/miro-$sha.tgz" -C $out web coordinator
+} finally { Pop-Location }
+
+Write-Host "==> uploading"
+scp @ssh "$work/miro-$sha.tgz" "root@${HostName}:/tmp/miro-$sha.tgz"
+if ($LASTEXITCODE) { throw "upload failed" }
+
+Write-Host "==> activating release $sha"
+$remote = @"
+set -euo pipefail
+dir=/opt/miro/releases/$sha
+rm -rf `$dir && mkdir -p `$dir
+tar -xzf /tmp/miro-$sha.tgz -C `$dir && rm /tmp/miro-$sha.tgz
+chown -R miro:miro `$dir
+ln -sfn `$dir /opt/miro/current
+systemctl restart miro-web
+if systemctl is-enabled --quiet miro-coordinator; then systemctl restart miro-coordinator; fi
+ls -1dt /opt/miro/releases/* | tail -n +4 | xargs -r rm -rf
+sleep 3
+curl -fsS -o /dev/null -w 'web %{http_code}\n' http://127.0.0.1:3400/
+"@
+$remote -replace "`r", "" | ssh @ssh "root@$HostName" "bash -s"
+if ($LASTEXITCODE) { throw "activation failed" }
+Remove-Item $work -Recurse -Force
+Write-Host "==> deployed $sha"
