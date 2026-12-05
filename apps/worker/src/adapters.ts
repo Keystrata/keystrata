@@ -135,7 +135,7 @@ const list = (v: string | undefined, fallback: string[]) =>
  * NVIDIA API catalog (build.nvidia.com): an OpenAI-compatible chat endpoint. Error messages never echo
  * the key or the provider's response body, because they are shown to the person chatting.
  */
-export function nvidia(key: string | undefined, models = list(process.env.NVIDIA_MODELS, ["meta/llama-3.3-70b-instruct"])): Adapter {
+export function nvidia(key: string | undefined, models = list(process.env.NVIDIA_MODELS, ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3-ultra-550b-a55b"])): Adapter {
   const base = process.env.NVIDIA_BASE_URL ?? "https://integrate.api.nvidia.com/v1";
   return {
     kind: "chat",
