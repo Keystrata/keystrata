@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { limits, pricing } from "@wi/config";
 import { stream } from "@/lib/api";
+import { ComingSoon } from "./ComingSoon";
 import { useStatus, useUnavailable } from "./StatusBar";
 
 interface Result {
@@ -23,6 +24,8 @@ export function Generate({ kind }: { kind: "image" | "video" }) {
   const [results, setResults] = useState<Result[]>([]);
   const [busy, setBusy] = useState(false);
   const cost = kind === "image" ? pricing.image : pricing.video[seconds];
+  // once status has loaded and no worker serves this kind, the feature is not open yet
+  const soon = !!status && models.length === 0;
 
   useEffect(() => {
     if (!models.includes(model)) setModel(models[0] ?? "");
@@ -56,6 +59,15 @@ export function Generate({ kind }: { kind: "image" | "video" }) {
       },
     );
   }
+
+  if (soon)
+    return (
+      <ComingSoon title={kind === "image" ? "Image" : "Video"}>
+        {kind === "image"
+          ? "Pictures from open models open once credits can be bought on Robinhood Chain."
+          : "Short clips from open models open once credits can be bought on Robinhood Chain."}
+      </ComingSoon>
+    );
 
   return (
     <section className="stack" aria-label={kind}>

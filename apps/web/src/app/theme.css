@@ -252,3 +252,15 @@ figcaption { font-size: 13px; }
 /* copyable shell commands on the worker page */
 .cmd { margin: 8px 0 0; padding: 12px 14px; border-radius: 8px; background: #16161a; color: #e8e8ee; overflow-x: auto; }
 .cmd code, .steps .cmd code { display: block; font-size: 13px; line-height: 1.6; white-space: pre; background: none; color: inherit; border: 0; padding: 0; }
+
+/* features that are not live yet */
+.soon { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle; }
+h1 .soon { margin-left: 10px; transform: translateY(-3px); }
+.soon--nav { margin-left: auto; height: 18px; padding: 0 7px; font-size: 10px; }
+.app-nav__link[aria-current="page"] .soon--nav { background: rgba(255, 255, 255, 0.16); color: inherit; }
+.notice .soon { margin-right: 6px; height: 18px; font-size: 10px; background: #fff; }
+.soon-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
+.soon-card p { margin: 0; }
+.soon-card__cta { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: var(--inv-ink); text-decoration: none; font-weight: 500; transition: transform .15s ease, opacity .15s ease; }
+.soon-card__cta:hover { opacity: .88; transform: translateY(-1px); }
+.soon-card__cta:active { transform: translateY(0); }

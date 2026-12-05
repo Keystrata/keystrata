@@ -86,13 +86,13 @@ export default function Docs() {
         <li>
           chat: {pricing.chat.small}–{pricing.chat.large} credits by model size
         </li>
-        <li>image: {pricing.image} credits</li>
+        <li>image: {pricing.image} credits (coming soon)</li>
         <li>
           video:{" "}
           {Object.entries(pricing.video)
             .map(([s, c]) => `${s}s=${c}`)
             .join(", ")}{" "}
-          credits
+          credits (coming soon)
         </li>
         <li>{pricing.freeCreditsPerDay} free credits per day per session</li>
       </ul>

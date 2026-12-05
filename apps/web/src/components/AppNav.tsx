@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useStatus } from "./StatusBar";
 
 const ICON: Record<string, string> = {
   chat: "M3 4.5h10v6.5H7l-3 2.5V11H3z",
@@ -47,6 +48,10 @@ function Icon({ name }: { name: string }) {
 
 export function AppNav() {
   const path = usePathname();
+  const { data: status } = useStatus();
+  // image and video show "Soon" until a worker serves them
+  const soon = (icon: string) =>
+    (icon === "image" || icon === "video") && !!status && status.models[icon].length === 0;
   return (
     <nav className="app-nav" aria-label="App">
       {/* a plain link: the landing page is static HTML outside the React app */}
@@ -65,6 +70,7 @@ export function AppNav() {
             >
               <Icon name={icon} />
               {label}
+              {soon(icon) && <span className="soon soon--nav">Soon</span>}
             </Link>
           ))}
         </div>
