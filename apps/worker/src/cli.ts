@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { a1111, mock, ollama, videoHttp, type Adapter } from "./adapters.js";
+import { a1111, anthropic, dailyLimit, mock, nvidia, ollama, videoHttp, type Adapter } from "./adapters.js";
 import { loadIdentity } from "./identity.js";
 import { Worker } from "./worker.js";
 
@@ -9,6 +9,12 @@ const flag = (name: string) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 const MOCK = argv.includes("--mock");
+
+// print (creating it on first run) this worker's key address and exit: the operator lists it in HOSTED_WORKERS
+if (argv.includes("--print-address")) {
+  console.log(loadIdentity().address);
+  process.exit(0);
+}
 
 // --mock must never reach a real network by accident
 const url = process.env.COORDINATOR_URL ?? (MOCK ? "ws://127.0.0.1:4010/worker" : undefined);
@@ -21,6 +27,9 @@ const adapters: Adapter[] = MOCK
   ? [mock("chat"), mock("image"), mock("video")]
   : [
       ollama(process.env.OLLAMA_URL),
+      // hosted APIs, used by the operator's own worker; each capped per day (HOSTED_DAILY_LIMIT, default 500)
+      dailyLimit(nvidia(process.env.NVIDIA_API_KEY), Number(process.env.HOSTED_DAILY_LIMIT ?? 500)),
+      dailyLimit(anthropic(process.env.ANTHROPIC_API_KEY), Number(process.env.HOSTED_DAILY_LIMIT ?? 500)),
       a1111(process.env.SD_URL),
       videoHttp(process.env.VIDEO_API_URL ?? "", (process.env.VIDEO_MODELS ?? "").split(",").map((s) => s.trim()).filter(Boolean)),
     ];
@@ -34,7 +43,7 @@ console.log(`worker key: ${identity.address} (bind it to your payout wallet in t
 const worker = new Worker({ url, identity, adapters, name: process.env.WORKER_NAME, devWallet });
 const models = await worker.detect();
 if (!MOCK && models.chat.length + models.image.length + models.video.length === 0) {
-  console.error("no backends found: install Ollama (`ollama pull llama3.2`) or start Stable Diffusion WebUI");
+  console.error("no backends found: install Ollama (`ollama pull llama3.2`), start Stable Diffusion WebUI, or set NVIDIA_API_KEY / ANTHROPIC_API_KEY");
   process.exit(1);
 }
 await worker.start();

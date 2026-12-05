@@ -318,7 +318,7 @@ export async function buildApp({ env, store, log, siwe: siweOverride, claims }: 
   /* --------------------------------------------------------------------- worker websocket */
   app.register(async (scope) => {
     scope.get("/worker", { websocket: true }, (socket) => {
-      attachWorkerSocket(socket, { dispatcher, store, log, devAutoEnroll: env.DEV_AUTO_ENROLL });
+      attachWorkerSocket(socket, { dispatcher, store, log, devAutoEnroll: env.DEV_AUTO_ENROLL, hostedWorkers: env.HOSTED_WORKERS });
     });
   });
 

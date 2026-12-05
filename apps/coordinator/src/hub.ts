@@ -12,6 +12,8 @@ export interface HubDeps {
   store: Store;
   log: Logger;
   devAutoEnroll: boolean;
+  /** lower-cased worker addresses the operator runs; they skip wallet enrollment */
+  hostedWorkers?: string[];
 }
 
 const REGISTER_TIMEOUT_MS = 10_000;
@@ -19,7 +21,7 @@ const msgLimiter = RateLimiter.perMinute(6_000); // ~100 msgs/s per worker (toke
 
 /** Attach the worker protocol to an accepted WebSocket. */
 export function attachWorkerSocket(ws: WebSocket, deps: HubDeps) {
-  const { dispatcher, store, log, devAutoEnroll } = deps;
+  const { dispatcher, store, log, devAutoEnroll, hostedWorkers = [] } = deps;
   const connId = randomUUID();
   const challenge = randomBytes(24).toString("hex");
   let conn: WorkerConn | null = null;
@@ -60,6 +62,10 @@ export function attachWorkerSocket(ws: WebSocket, deps: HubDeps) {
       let binding = await store.workerBinding(parsed.workerAddress);
       if (!binding && devAutoEnroll && parsed.devWallet) {
         binding = await store.bindWorker({ workerAddress: parsed.workerAddress, wallet: parsed.devWallet, name: parsed.name });
+      }
+      if (!binding && hostedWorkers.includes(parsed.workerAddress.toLowerCase())) {
+        binding = await store.bindWorker({ workerAddress: parsed.workerAddress, wallet: parsed.workerAddress, name: parsed.name });
+        log.info({ worker: parsed.workerAddress }, "hosted worker bound to its own address");
       }
       if (!binding) return refuse("not_enrolled", "enroll this worker key from the web app first");
       if (binding.banned) return refuse("banned", "worker key is banned");

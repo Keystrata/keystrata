@@ -34,7 +34,7 @@ try {
   Add-Content .npmrc "node-linker=hoisted"
   pnpm install --frozen-lockfile
   if ($LASTEXITCODE) { throw "pnpm install failed" }
-  pnpm turbo run build --filter=@wi/web... --filter=@wi/coordinator...
+  pnpm turbo run build --filter=@wi/web... --filter=@wi/coordinator... --filter=@wi/worker...
   if ($LASTEXITCODE) { throw "build failed" }
 
   # assemble the release: web = Next standalone + static + public, coordinator = pnpm deploy (prod deps only)
@@ -45,7 +45,9 @@ try {
   Copy-Item -Recurse "apps/web/public" "$out/web/apps/web/public"
   pnpm --filter @wi/coordinator deploy --prod "$out/coordinator"
   if ($LASTEXITCODE) { throw "coordinator bundle failed" }
-  tar -czf "$work/miro-$sha.tgz" -C $out web coordinator
+  pnpm --filter @wi/worker deploy --prod "$out/worker"
+  if ($LASTEXITCODE) { throw "worker bundle failed" }
+  tar -czf "$work/miro-$sha.tgz" -C $out web coordinator worker
 } finally { Pop-Location }
 
 Write-Host "==> uploading"
@@ -62,6 +64,7 @@ chown -R miro:miro `$dir
 ln -sfn `$dir /opt/miro/current
 systemctl restart miro-web
 if systemctl is-enabled --quiet miro-coordinator; then systemctl restart miro-coordinator; fi
+if systemctl is-enabled --quiet miro-worker; then systemctl restart miro-worker; fi
 ls -1dt /opt/miro/releases/* | tail -n +4 | xargs -r rm -rf
 sleep 3
 curl -fsS -o /dev/null -w 'web %{http_code}\n' http://127.0.0.1:3400/

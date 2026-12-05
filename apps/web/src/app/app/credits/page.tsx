@@ -44,6 +44,21 @@ export default function CreditsPage() {
     void qc.invalidateQueries({ queryKey: ["status"] });
   }
 
+  // free-only launch: no vault contract yet, so there is nothing to deposit into
+  if (!addresses.vault)
+    return (
+      <section className="stack" aria-label="Buy credits">
+        <div className="page-head">
+          <h1>Credits</h1>
+          <p>Everyone gets {pricing.freeCreditsPerDay} free credits a day; they refill at midnight UTC.</p>
+        </div>
+        <p className="notice">
+          Buying credits opens once Keystrata&rsquo;s contracts are live on Robinhood Chain. Until then the
+          free credits are all there is, and no wallet is needed.
+        </p>
+      </section>
+    );
+
   return (
     <section className="stack" aria-label="Buy credits">
       <div className="page-head">

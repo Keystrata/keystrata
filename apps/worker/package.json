@@ -4,8 +4,12 @@
   "description": "Lend your idle GPU to the inference network (Ollama / Stable Diffusion / video backends).",
   "license": "MIT",
   "type": "module",
-  "bin": { "wi-worker": "dist/cli.js" },
-  "files": ["dist"],
+  "bin": {
+    "wi-worker": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "dev": "tsx src/cli.ts",
     "mock": "tsx src/cli.ts --mock",
@@ -14,6 +18,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@wi/protocol": "workspace:*",
     "viem": "^2.21.57",
     "ws": "^8.18.0"

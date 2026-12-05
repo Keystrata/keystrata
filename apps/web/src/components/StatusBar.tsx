@@ -21,7 +21,7 @@ export function useStatus() {
 export function useUnavailable(kind: "chat" | "image" | "video"): string | null {
   const { data, error, isError, isPending } = useStatus();
   if (isPrelaunch(error))
-    return "Keystrata has not launched yet. Chat opens once the contracts are live on Robinhood Chain.";
+    return "Keystrata has not opened yet. Chat opens soon; check back shortly.";
   if (isError) return "The network is unreachable right now. Try again in a minute.";
   if (isPending) return "Checking which models are online…";
   if ((data?.models[kind] ?? []).length === 0)

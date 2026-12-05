@@ -42,6 +42,12 @@ export default function Docs() {
           anonymous volunteers; they never learn who you are, but they could log what they are sent.
         </li>
         <li>
+          <strong>The model provider</strong>, for models Keystrata runs itself: names starting with{" "}
+          <code>claude-</code> go to Anthropic and names like <code>meta/…</code> or <code>nvidia/…</code> go to
+          NVIDIA. They receive the prompt without anything that identifies you, under their own API terms
+          and data policies. Volunteer models run on the volunteer&rsquo;s own machine instead.
+        </li>
+        <li>
           <strong>Nobody else</strong>: every hop (browser to coordinator, coordinator to worker) runs over TLS, sessions are anonymous cookies, and
           no account, email or wallet is needed to chat.
         </li>

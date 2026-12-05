@@ -1,0 +1,35 @@
+# /etc/systemd/system/miro-worker.service: Keystrata's own hosted worker. It answers chat through the
+# NVIDIA and Anthropic APIs, with keys from /etc/miro/llm.env (root:miro 0640, never in the repo).
+# Its key address must be listed in HOSTED_WORKERS in /etc/miro/coordinator.env:
+#   sudo -u miro WI_WORKER_HOME=/var/lib/miro-worker node /opt/miro/current/worker/dist/cli.js --print-address
+[Unit]
+Description=Keystrata hosted worker (NVIDIA / Anthropic APIs)
+After=network-online.target miro-coordinator.service
+Wants=network-online.target
+Requires=miro-coordinator.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+User=miro
+Group=miro
+WorkingDirectory=/opt/miro/current/worker
+EnvironmentFile=/etc/miro/worker.env
+EnvironmentFile=-/etc/miro/llm.env
+Environment=NODE_ENV=production WI_WORKER_HOME=/var/lib/miro-worker NODE_OPTIONS=--max-old-space-size=160
+StateDirectory=miro-worker
+StateDirectoryMode=0700
+ExecStart=/usr/bin/node dist/cli.js
+Restart=always
+RestartSec=10
+MemoryMax=256M
+MemorySwapMax=0
+CPUWeight=30
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import type { ChatMessage } from "@wi/protocol";
 
 export interface Emit {
@@ -122,6 +123,113 @@ export function mock(kind: Adapter["kind"]): Adapter {
         await new Promise((r) => setTimeout(r, 200));
         emit.media(kind, PNG_1PX);
       }
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ hosted APIs (operator-run worker) */
+const list = (v: string | undefined, fallback: string[]) =>
+  v === undefined ? fallback : v.split(",").map((s) => s.trim()).filter(Boolean);
+
+/**
+ * NVIDIA API catalog (build.nvidia.com): an OpenAI-compatible chat endpoint. Error messages never echo
+ * the key or the provider's response body, because they are shown to the person chatting.
+ */
+export function nvidia(key: string | undefined, models = list(process.env.NVIDIA_MODELS, ["meta/llama-3.3-70b-instruct"])): Adapter {
+  const base = process.env.NVIDIA_BASE_URL ?? "https://integrate.api.nvidia.com/v1";
+  return {
+    kind: "chat",
+    async detect() {
+      return key ? models : [];
+    },
+    async run(job, emit, signal) {
+      const r = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}`, accept: "text/event-stream" },
+        body: JSON.stringify({ model: job.model, messages: job.messages, stream: true, max_tokens: 4096 }),
+        signal,
+      });
+      if (!r.ok || !r.body) throw new Error(`the model provider returned ${r.status}`);
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        buf += dec.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") return;
+          const chunk = JSON.parse(data) as { choices?: { delta?: { content?: string | null } }[] };
+          const text = chunk.choices?.[0]?.delta?.content;
+          if (text) emit.token(text);
+        }
+      }
+    },
+  };
+}
+
+/**
+ * Anthropic Claude through the official SDK, streamed. Server-side refusal fallbacks are on ("default"
+ * routes a declined request to a suitable model inside the same call). Chat runs at low effort.
+ */
+export function anthropic(key: string | undefined, models = list(process.env.ANTHROPIC_MODELS, ["claude-opus-5-5"])): Adapter {
+  const client = key ? new Anthropic({ apiKey: key }) : null;
+  const effort = (process.env.ANTHROPIC_EFFORT ?? "low") as "low" | "medium" | "high";
+  return {
+    kind: "chat",
+    async detect() {
+      return client ? models : [];
+    },
+    async run(job, emit, signal) {
+      if (!client) throw new Error("anthropic is not configured");
+      const all = job.messages ?? [];
+      const system = all.filter((m) => m.role === "system").map((m) => m.content).join("\n\n") || undefined;
+      const messages = all
+        .filter((m) => m.role !== "system")
+        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+      try {
+        const stream = client.beta.messages.stream(
+          {
+            model: job.model,
+            max_tokens: 8000,
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default",
+            output_config: { effort },
+            ...(system ? { system } : {}),
+            messages,
+          },
+          { signal },
+        );
+        stream.on("text", (t) => emit.token(t));
+        const final = await stream.finalMessage();
+        if (final.stop_reason === "refusal") throw new Error("the model declined to answer this prompt");
+      } catch (e) {
+        if (signal.aborted) return;
+        if (e instanceof Anthropic.RateLimitError) throw new Error("the model provider is busy, try again shortly");
+        if (e instanceof Anthropic.APIError) throw new Error(`the model provider returned ${e.status ?? "an error"}`);
+        throw e;
+      }
+    },
+  };
+}
+
+/** Caps how many jobs a paid-API adapter runs per UTC day, so free credits cannot run up the operator's bill. */
+export function dailyLimit(a: Adapter, max: number): Adapter {
+  let day = "";
+  let used = 0;
+  return {
+    ...a,
+    async run(job, emit, signal) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (today !== day) [day, used] = [today, 0];
+      if (used >= max) throw new Error("today's free capacity is used up, try again tomorrow");
+      used++;
+      return a.run(job, emit, signal);
     },
   };
 }

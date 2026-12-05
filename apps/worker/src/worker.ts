@@ -25,13 +25,22 @@ export class Worker {
   private rescanTimer?: NodeJS.Timeout;
   private log: (m: string) => void;
 
+  /** which adapter serves "kind:model", filled by detect() */
+  private owner = new Map<string, Adapter>();
+
   constructor(private o: WorkerOptions) {
     this.log = o.log ?? ((m) => console.log(m));
   }
 
   async detect(): Promise<ModelSet> {
     const m: ModelSet = { chat: [], image: [], video: [] };
-    for (const a of this.o.adapters) m[a.kind].push(...(await a.detect().catch(() => [])));
+    this.owner.clear();
+    for (const a of this.o.adapters)
+      for (const name of await a.detect().catch(() => [] as string[])) {
+        if (this.owner.has(`${a.kind}:${name}`)) continue; // first backend that offers a model serves it
+        this.owner.set(`${a.kind}:${name}`, a);
+        m[a.kind].push(name);
+      }
     return m;
   }
 
@@ -126,7 +135,8 @@ export class Worker {
   }
 
   private async runJob(job: Extract<ServerMessage, { type: "job" }>) {
-    const adapter = this.o.adapters.find((a) => a.kind === job.kind);
+    // several backends can serve one kind (Ollama, NVIDIA, Anthropic): route by model name
+    const adapter = this.owner.get(`${job.kind}:${job.model}`) ?? this.o.adapters.find((a) => a.kind === job.kind);
     if (!adapter) return this.send({ type: "error", jobId: job.jobId, message: "kind not served" });
     const ctrl = new AbortController();
     this.running.set(job.jobId, ctrl);

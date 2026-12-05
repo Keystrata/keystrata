@@ -29,6 +29,22 @@ const Env = z.object({
    * everyone, which lets any client pick its own IP: refused in production.
    */
   TRUST_PROXY: z.string().default("loopback"),
+  /**
+   * Free-only launch: run without Keystrata's contracts (no deposit watcher, no paid credits). Visitors use
+   * the daily free credits only. Turn it off once deployments/4663.json exists.
+   */
+  FREE_ONLY: z
+    .string()
+    .optional()
+    .transform((v) => v === "1"),
+  /**
+   * Comma-separated worker key addresses run by the operator (for example the hosted NVIDIA/Anthropic
+   * worker). They connect without wallet enrollment and are bound to their own address.
+   */
+  HOSTED_WORKERS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)),
   /** canary probes: interval in ms, 0 disables */
   CANARY_INTERVAL_MS: z.coerce.number().default(0),
   LOG_LEVEL: z.string().default("info"),
@@ -54,7 +70,7 @@ export function loadEnv(src: Record<string, string | undefined> = process.env): 
     // Production runs on Robinhood Chain mainnet only: never on the local anvil chain or a local RPC.
     if (env.CHAIN_ID !== MAINNET_CHAIN_ID) throw new Error(`production requires CHAIN_ID=${MAINNET_CHAIN_ID} (Robinhood Chain mainnet)`);
     if (/^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:|\/|$)/.test(env.RPC_URL)) throw new Error("production requires a mainnet RPC_URL, not a local one");
-    if (!env.DEPLOYMENTS_FILE) throw new Error("production requires DEPLOYMENTS_FILE (deployments/4663.json) for the deposit watcher");
+    if (!env.DEPLOYMENTS_FILE && !env.FREE_ONLY) throw new Error("production requires DEPLOYMENTS_FILE (deployments/4663.json) for the deposit watcher");
   }
   if (env.STORE === "pg" && !env.DATABASE_URL) throw new Error("STORE=pg requires DATABASE_URL");
   return env;
