@@ -193,6 +193,20 @@ Going live on mainnet after the contract deploy:
 3. `systemctl enable --now miro-coordinator`, then check `journalctl -u miro-coordinator`.
 4. Delete the `KEYSTRATA_PRELAUNCH=1` line from `/etc/miro/web.env` and `systemctl restart miro-web`. Until then the site shows "Launching soon on Robinhood Chain" and the API answers 503 `{"prelaunch": true}`.
 
+### Hosted worker (operator-run)
+
+`miro-worker.service` runs one worker on the server that answers with hosted APIs instead of a GPU. Keys live in `/etc/miro/llm.env`, the rest in `/etc/miro/worker.env`:
+
+| Variable | Meaning |
+|---|---|
+| `NVIDIA_API_KEY`, `ANTHROPIC_API_KEY` | provider keys (never in git) |
+| `NVIDIA_MODELS`, `ANTHROPIC_MODELS` | chat models to serve |
+| `NVIDIA_IMAGE_MODELS` | image models, e.g. `black-forest-labs/flux.1-schnell`; empty = no image |
+| `NVIDIA_VIDEO_MODELS` | video models, e.g. `nvidia/cosmos3-nano`; empty = no video |
+| `HOSTED_DAILY_LIMIT`, `HOSTED_IMAGE_DAILY_LIMIT`, `HOSTED_VIDEO_DAILY_LIMIT` | jobs per day per provider (500, 100, 20) |
+
+Image and video stay off for now: free users get 5 credits a day and a picture costs 10, so they open with paid credits. Before turning them on, check that the endpoints answer with your key (on 5 December 2026 the FLUX.1-schnell endpoint answered 504 after 5 minutes with `nvcf-status: errored`).
+
 ### Before real users
 
 - External audit of the contracts (coverage is below the 95% target for the vault and distributor).

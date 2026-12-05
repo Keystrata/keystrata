@@ -219,6 +219,73 @@ export function anthropic(key: string | undefined, models = list(process.env.ANT
 }
 
 /** Caps how many jobs a paid-API adapter runs per UTC day, so free credits cannot run up the operator's bill. */
+/**
+ * NVIDIA-hosted image models (build.nvidia.com genai endpoints), off until NVIDIA_IMAGE_MODELS lists some.
+ * The model id is the path after /genai/,
+ * e.g. "black-forest-labs/flux.1-schnell"; the answer is one base64 JPEG in artifacts[0].
+ */
+export function nvidiaImage(key: string | undefined, models = list(process.env.NVIDIA_IMAGE_MODELS, [])): Adapter {
+  const base = process.env.NVIDIA_GENAI_URL ?? "https://ai.api.nvidia.com/v1/genai";
+  return {
+    kind: "image",
+    async detect() {
+      return key ? models : [];
+    },
+    async run(job, emit, signal) {
+      if (!models.includes(job.model)) throw new Error("model not served here");
+      const schnell = job.model.endsWith("schnell");
+      const r = await fetch(`${base}/${job.model}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}`, accept: "application/json" },
+        body: JSON.stringify({ prompt: job.prompt, width: 1024, height: 1024, steps: schnell ? 4 : 30, ...(schnell ? {} : { mode: "base" }) }),
+        signal,
+      });
+      if (!r.ok) throw new Error(`image provider returned ${r.status}`);
+      const d = (await r.json()) as { artifacts?: { base64?: string; finishReason?: string }[] };
+      const a = d.artifacts?.[0];
+      if (!a?.base64 || a.finishReason === "CONTENT_FILTERED") throw new Error("no image returned");
+      emit.media("image", a.base64);
+    },
+  };
+}
+
+/**
+ * NVIDIA Cosmos text-to-video (build.nvidia.com cosmos endpoints), off until NVIDIA_VIDEO_MODELS lists some.
+ * 24 fps at 480p 16:9, so a 10 s clip is
+ * 240 frames (the 480 tier allows 297) and stays well under the 16 MB WebSocket frame as base64 MP4.
+ */
+export function nvidiaVideo(key: string | undefined, models = list(process.env.NVIDIA_VIDEO_MODELS, [])): Adapter {
+  const base = process.env.NVIDIA_COSMOS_URL ?? "https://ai.api.nvidia.com/v1/cosmos";
+  return {
+    kind: "video",
+    async detect() {
+      return key ? models : [];
+    },
+    async run(job, emit, signal) {
+      if (!models.includes(job.model)) throw new Error("model not served here");
+      const fps = 24;
+      emit.progress(5);
+      const r = await fetch(`${base}/${job.model}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}`, accept: "application/json" },
+        body: JSON.stringify({
+          model_mode: "text2video",
+          prompt: job.prompt,
+          fps,
+          resolution: "480_16_9",
+          num_frames: (job.seconds ?? 5) * fps,
+        }),
+        signal,
+      });
+      if (!r.ok) throw new Error(`video provider returned ${r.status}`);
+      const d = (await r.json()) as { b64_video?: string | null };
+      if (!d.b64_video) throw new Error("no video returned");
+      emit.progress(100);
+      emit.media("video", d.b64_video);
+    },
+  };
+}
+
 export function dailyLimit(a: Adapter, max: number): Adapter {
   let day = "";
   let used = 0;

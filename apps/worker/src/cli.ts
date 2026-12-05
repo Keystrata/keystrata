@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { a1111, anthropic, dailyLimit, mock, nvidia, ollama, videoHttp, type Adapter } from "./adapters.js";
+import { a1111, anthropic, dailyLimit, mock, nvidia, nvidiaImage, nvidiaVideo, ollama, videoHttp, type Adapter } from "./adapters.js";
 import { loadIdentity } from "./identity.js";
 import { Worker } from "./worker.js";
 
@@ -30,6 +30,9 @@ const adapters: Adapter[] = MOCK
       // hosted APIs, used by the operator's own worker; each capped per day (HOSTED_DAILY_LIMIT, default 500)
       dailyLimit(nvidia(process.env.NVIDIA_API_KEY), Number(process.env.HOSTED_DAILY_LIMIT ?? 500)),
       dailyLimit(anthropic(process.env.ANTHROPIC_API_KEY), Number(process.env.HOSTED_DAILY_LIMIT ?? 500)),
+      // pictures and clips cost the provider far more than a chat answer, so their caps are lower
+      dailyLimit(nvidiaImage(process.env.NVIDIA_API_KEY), Number(process.env.HOSTED_IMAGE_DAILY_LIMIT ?? 100)),
+      dailyLimit(nvidiaVideo(process.env.NVIDIA_API_KEY), Number(process.env.HOSTED_VIDEO_DAILY_LIMIT ?? 20)),
       a1111(process.env.SD_URL),
       videoHttp(process.env.VIDEO_API_URL ?? "", (process.env.VIDEO_MODELS ?? "").split(",").map((s) => s.trim()).filter(Boolean)),
     ];
